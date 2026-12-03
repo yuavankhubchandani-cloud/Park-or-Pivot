@@ -3,109 +3,171 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0E1A2B">
+<meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1220" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Circle, take a garage, or park farther out and walk? One answer for parking in New York.">
+<title>Park or Pivot</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232A6CF6'/%3E%3Cpath d='M12 24V8h6a5 5 0 0 1 0 10h-6' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+/* Park or Pivot. Light and dark themes follow the device. No external fonts, no audio. */
+:root{
+  --bg:#F4F6FA;--surface:#FFFFFF;--surface2:#EEF1F6;--text:#0E1A2B;--text2:#425066;--muted:#7C879A;--line:#E2E7EF;
+  --accent:#2A6CF6;--accent-ink:#FFFFFF;--accent-soft:#E8F0FF;
+  --good:#11845B;--good-soft:#E3F5EC;--warn:#B45309;--warn-soft:#FEF3C7;--bad:#C8322B;--bad-soft:#FDECEB;
+  --land:#FFFFFF;--water:#D9E6F5;--landline:#C9D5E6;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 6px 16px rgba(16,24,40,.06);--r:16px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0B1220;--surface:#131C2E;--surface2:#1B2639;--text:#F1F5F9;--text2:#C3CCDA;--muted:#8A96AA;--line:#25314A;
+  --accent:#5B8CFF;--accent-ink:#0B1220;--accent-soft:rgba(91,140,255,.16);
+  --good:#4CC38A;--good-soft:rgba(76,195,138,.14);--warn:#F0B450;--warn-soft:rgba(240,180,80,.14);--bad:#F2736B;--bad-soft:rgba(242,115,107,.14);
+  --land:#1B2639;--water:#0E1830;--landline:#2B3A56;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 16px rgba(0,0,0,.25)}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;min-height:100vh}
+h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:28px;font-weight:700}h2{font-size:24px;font-weight:700}h3{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+p{margin:0}a{color:inherit}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:10px}
+.i{display:inline-grid;place-items:center;flex:none}.i svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.i.sm svg{width:16px;height:16px}.i.lg svg{width:24px;height:24px}
+/* frame */
+.bar{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.bar>div{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}.brand b{display:block;font-size:16px;letter-spacing:-.01em}.brand small{display:block;font-size:12px;color:var(--muted)}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center}
+.logo svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--text2)}
+.iconbtn:hover,.iconbtn.on{background:var(--surface2);color:var(--text)}
+.app{max-width:560px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--line);padding:6px max(12px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.tabs>div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;color:var(--muted);font-size:11px;font-weight:500;border-radius:12px;min-height:48px}
+.tabs button.on{color:var(--accent)}
+.tabs button .dot{width:6px;height:6px;border-radius:50%;background:var(--bad);position:absolute;margin:0 0 0 18px}
+.screen{display:flex;flex-direction:column;gap:16px;padding-top:20px;animation:fade .2s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.sub{color:var(--text2);font-size:15px;margin-top:6px}
+.hint{font-size:14px;color:var(--text2)}
+.fine{font-size:13px;color:var(--muted);line-height:1.5}
+.section{display:flex;flex-direction:column;gap:10px}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+/* cards & lists */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.pad{padding:18px}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;width:100%;padding:14px 14px;text-align:left;border-bottom:1px solid var(--line);min-height:64px;text-decoration:none}
+.item:last-child{border-bottom:0}
+.item:hover{background:var(--surface2)}
+.item-icon{width:38px;height:38px;border-radius:11px;background:var(--surface2);color:var(--text2);display:grid;place-items:center;flex:none}
+.item-icon.accent{background:var(--accent-soft);color:var(--accent)}
+.item-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.item-main b{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-main small{font-size:13px;color:var(--muted)}
+.chev{color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;white-space:nowrap;flex:none}
+.badge.good{background:var(--good-soft);color:var(--good)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.bad{background:var(--bad-soft);color:var(--bad)}.badge.accent{background:var(--accent-soft);color:var(--accent)}.badge.plain{background:var(--surface2);color:var(--text2)}
+/* inputs */
+.searchbox{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 14px;box-shadow:var(--shadow);min-height:52px}
+.searchbox:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.searchbox .i{color:var(--muted)}
+.searchbox input{flex:1;min-width:0;border:0;background:transparent;outline:0;font-size:16px;padding:14px 0}
+.searchbox input::-webkit-search-cancel-button{display:none}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.chips button{padding:12px 6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:14px;font-weight:500;color:var(--text2);min-height:46px}
+.chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.field{display:flex;flex-direction:column;gap:10px}
+.field>label,.label{font-size:14px;font-weight:600;color:var(--text)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface2);border-radius:12px;padding:3px;gap:3px}
+.seg button{padding:9px 6px;border-radius:9px;font-size:14px;font-weight:500;color:var(--text2)}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.money{display:flex;align-items:center;gap:6px;background:var(--surface2);border-radius:12px;padding:0 12px}
+.money span{color:var(--muted)}
+.money input{flex:1;min-width:0;border:0;background:transparent;outline:0;padding:12px 0;font-size:16px}
+/* buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:14px 18px;border-radius:14px;font-weight:600;font-size:16px;text-decoration:none;text-align:center}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.secondary{background:var(--surface);color:var(--text);border:1px solid var(--line);box-shadow:var(--shadow)}
+.btn.soft{background:var(--accent-soft);color:var(--accent)}
+.btn.danger{background:var(--bad-soft);color:var(--bad)}
+.btn.text{min-height:44px;color:var(--text2);font-weight:500}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.link{color:var(--accent);font-weight:600;font-size:14px;text-decoration:none}
+.backlink{display:inline-flex;align-items:center;gap:2px;color:var(--accent);font-weight:500;font-size:15px;margin-left:-6px;padding:4px 6px 4px 0}
+/* answer */
+.rec{padding:20px;display:flex;flex-direction:column;gap:14px;border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.rec-head{display:flex;align-items:center;gap:12px}
+.rec-icon{width:48px;height:48px;border-radius:14px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+.rec-icon svg{width:26px;height:26px}
+.rec p.why{font-size:16px;color:var(--text2)}.rec p.why b{color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stat{padding:10px 12px;border-right:1px solid var(--line)}.stat:last-child{border-right:0}
+.stat small{display:block;font-size:12px;color:var(--muted)}.stat b{font-size:18px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.callout{display:flex;gap:10px;align-items:flex-start;background:var(--accent-soft);color:var(--text);border-radius:12px;padding:12px 14px;font-size:15px}
+.callout .i{color:var(--accent);margin-top:1px}
+.banner{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--text)}
+.banner .i{color:var(--warn)}
+.opt{display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid var(--line)}
+.opt:last-child{border-bottom:0}
+.opt.best{background:color-mix(in srgb,var(--accent-soft) 60%,transparent)}
+.opt .price{text-align:right;flex:none}.opt .price b{display:block;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}.opt .price small{font-size:12px;color:var(--muted)}
+.gmap{border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}.gmap iframe{width:100%;height:100%;border:0;display:block}
+details.how summary{cursor:pointer;list-style:none;color:var(--accent);font-weight:600;font-size:14px}
+details.how summary::-webkit-details-marker{display:none}
+details.how[open] summary{margin-bottom:8px}
+/* map */
+.mapwrap{position:relative;overflow:hidden;padding:0}
+.mapwrap svg{display:block;width:100%;height:auto}
+.mapwrap .water{fill:var(--water)}.mapwrap .land{fill:var(--land);stroke:var(--landline);stroke-width:.7}
+.mapwrap text{font-family:var(--font);font-size:5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;fill:var(--muted)}
+.mapwrap .spot{cursor:pointer;stroke:var(--surface);stroke-width:1}
+.mapwrap .spot.good{fill:var(--good)}.mapwrap .spot.warn{fill:var(--warn)}.mapwrap .spot.bad{fill:var(--bad)}
+.mapwrap .spot.sel{stroke:var(--accent);stroke-width:1.6}
+.mapwrap .me{fill:var(--accent);stroke:var(--surface);stroke-width:1}.mapwrap .me-ring{fill:var(--accent);opacity:.18}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text2)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+select.select{width:100%;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:16px}
+/* timer */
+.session{padding:20px;display:flex;flex-direction:column;gap:16px;align-items:stretch}
+.ring{position:relative;width:min(64vw,250px);aspect-ratio:1;margin:4px auto;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}.ring .track{stroke:var(--surface2)}.ring .prog{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke .3s}.ring .prog.over{stroke:var(--bad)}
+.ring .inner{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.clock{font-size:clamp(48px,14vw,64px);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.livemsg{text-align:center;font-size:17px;color:var(--text2);min-height:1.5em}
+.livemsg b{color:var(--bad)}
+/* trips */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi{padding:12px 14px}.kpi small{display:block;font-size:12px;color:var(--muted)}.kpi b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.empty{padding:28px 20px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;color:var(--text2)}
+.empty .i{width:48px;height:48px;border-radius:14px;background:var(--surface2);color:var(--muted)}
+/* settings */
+.group{display:flex;flex-direction:column;gap:16px;padding:16px}
+.group+.group{border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (min-width:700px){h1{font-size:32px}.screen{padding-top:28px}}
+</style>
 </head>
 <body>
-<title>Park or Pivot</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap">
-<style>
-/* Park or Pivot, simple edition. One question per screen, one answer, one button. Navy and white. Single theme by design. */
-:root{--navy:#0E1A2B;--navy2:#13233A;--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.26);--white:#FFFFFF;--soft:#D5DBE5;--muted:#8E9AAB;--red:#E08A7A;--green:#7FC8A0;
-  --wordmark:'Cinzel',Georgia,serif;--display:'Cormorant Garamond',Georgia,serif;--body:'Inter',system-ui,sans-serif;color-scheme:dark}
-*{box-sizing:border-box}[hidden]{display:none!important}
-html{background:var(--navy)}
-body{margin:0;background:var(--navy);color:var(--white);font-family:var(--body);font-size:17px;line-height:1.5;min-height:100vh;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
-h1,h2{font-family:var(--display);margin:0;line-height:1.05;font-weight:500;text-wrap:balance}
-h1{font-size:clamp(38px,9vw,60px)}h2{font-size:clamp(30px,7vw,44px)}
-p{margin:0}
-button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
-button:focus-visible{outline:1px solid var(--white);outline-offset:3px}
-.app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(14,26,43,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.tabs div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.tabs button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;color:var(--muted);font-size:10px;letter-spacing:.18em;text-transform:uppercase}
-.tabs button i{font-style:normal;font-family:var(--display);font-size:20px;line-height:1;color:var(--soft)}
-.tabs button.on,.tabs button.on i{color:var(--white)}
-.gm{border:1px solid var(--line);border-radius:2px;overflow:hidden;background:#0B1524}
-.gm iframe{width:100%;height:100%;border:0;display:block;filter:saturate(.85)}
-.map{position:relative;border:1px solid var(--line);border-radius:2px;background:#0B1524;overflow:hidden}
-.map svg{display:block;width:100%;height:auto}
-.map .land{fill:#15263F;stroke:#2A3F60;stroke-width:.8}
-.map .water{fill:#0B1524}
-.map text{font-family:var(--body);font-size:5.5px;letter-spacing:.14em;text-transform:uppercase;fill:#5E6E85}
-.map .dot{fill:var(--white);stroke:#0B1524;stroke-width:1;cursor:pointer;transition:r .3s}
-.map .dot.real{fill:var(--white)} .map .dot.est{fill:var(--soft)}
-.map .dot.sel{stroke:var(--white);stroke-width:1.5;fill:#0B1524}
-.map .me{fill:#7FC8A0;stroke:#0B1524;stroke-width:1}
-.map .me-ring{fill:none;stroke:#7FC8A0;stroke-width:.6;opacity:.6}
-.map .dot.sel{r:6}
-.maplabel{position:absolute;left:12px;bottom:10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);align-items:center;flex-wrap:wrap}
-.legend i{display:inline-block;border-radius:50%;background:var(--white);vertical-align:middle;margin-right:6px}
-.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0 14px;border-bottom:1px solid var(--line)}
-.wordmark{font-family:var(--wordmark);font-weight:500;font-size:14px;letter-spacing:.32em;text-transform:uppercase}
-.wordmark small{display:block;font-family:var(--body);font-size:9px;letter-spacing:.3em;color:var(--muted);margin-top:4px}
-.ico{width:38px;height:38px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;color:var(--soft);font-size:14px}
-.screen{display:flex;flex-direction:column;gap:22px;padding-top:28px;animation:fade .25s ease}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.step{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted)}
-.lead{font-family:var(--display);font-size:clamp(20px,5vw,26px);font-style:italic;color:var(--soft);line-height:1.3}
-.list{display:flex;flex-direction:column;gap:8px}
-.choice{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:18px 18px;border:1px solid var(--line2);border-radius:2px;background:transparent;color:var(--white);text-align:left;font-size:18px;min-height:60px;transition:background .12s,color .12s}
-.choice:active,.choice.on{background:var(--white);color:var(--navy)}
-.choice small{font-size:13px;color:var(--muted)}
-.choice.on small{color:var(--navy);opacity:.7}
-.choice.primary{background:var(--white);color:var(--navy);justify-content:center;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:14px}
-.choice.ghost{justify-content:center;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
-.choice.danger{border-color:var(--red);color:var(--red);justify-content:center;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
-a.choice{text-decoration:none}
-.search{width:100%;padding:16px 16px;border-radius:2px;border:1px solid var(--line2);background:var(--navy2);color:var(--white);font-size:18px}
-.answer{border:1px solid var(--white);border-radius:2px;padding:26px 22px;display:flex;flex-direction:column;gap:12px}
-.answer h1{font-size:clamp(44px,12vw,72px)}
-.answer p{font-size:18px;color:var(--soft);line-height:1.45}
-.answer .rule{height:1px;background:var(--line2);margin:4px 0}
-.answer .big{color:var(--white);font-size:19px}
-.answer .big b{font-family:var(--display);font-size:26px;font-weight:500}
-.why{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px}
-.row{display:flex;justify-content:space-between;gap:12px;font-size:16px;color:var(--soft);padding:10px 0;border-bottom:1px solid var(--line)}
-.row b{font-family:var(--display);font-size:22px;font-weight:500;color:var(--white)}
-.row.best b{text-decoration:underline;text-underline-offset:4px}
-.note{font-size:14px;color:var(--muted);line-height:1.5}
-.glist{display:flex;flex-direction:column;gap:8px}
-.g{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:2px}
-.g div{display:flex;flex-direction:column;gap:2px;min-width:0}.g b{font-family:var(--display);font-size:22px;font-weight:500}.g span{font-size:13px;color:var(--muted)}
-.mini{flex:none;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:10px 12px;border:1px solid var(--line2);border-radius:2px;color:var(--white);text-decoration:none}
-.warn{border-left:2px solid var(--red);padding:8px 14px;font-size:15px;color:var(--soft)}
-.ring{position:relative;width:min(70vw,280px);aspect-ratio:1;margin:8px auto;display:grid;place-items:center}
-.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:3}.ring .track{stroke:var(--line)}.ring .prog{stroke:var(--white);stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke .4s}.ring .prog.over{stroke:var(--red)}
-.ring .inner{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
-.clock{font-family:var(--display);font-size:clamp(56px,16vw,76px);line-height:1;font-variant-numeric:tabular-nums}
-.livemsg{text-align:center;font-family:var(--display);font-size:24px;color:var(--soft);min-height:2.4em;line-height:1.3}
-.livemsg b{color:var(--red);font-style:italic}
-.foot{display:flex;justify-content:space-between;gap:10px;padding-top:10px}
-.foot button{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:10px 0}
-details summary{cursor:pointer;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);list-style:none}
-details summary::before{content:"+ "}details[open] summary::before{content:"– "}
-.seg{display:flex;gap:6px}.seg button{flex:1;padding:12px 8px;border:1px solid var(--line2);border-radius:2px;color:var(--soft);font-size:14px}.seg button.on{background:var(--white);color:var(--navy);border-color:var(--white)}
-.field{display:flex;flex-direction:column;gap:8px}.field label{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
-input[type=number]{width:100%;padding:14px;border-radius:2px;border:1px solid var(--line2);background:var(--navy2);color:var(--white)}
-</style>
-
-<div class="app">
-  <div class="top"><div class="wordmark">Park or Pivot<small>New York</small></div><button class="ico" id="settingsBtn" aria-label="Settings">⚙</button></div>
-  <main id="view"></main>
-</div>
-<nav class="tabs" id="tabs"><div>
-  <button data-go="where"><i>◆</i>Home</button>
-  <button data-go="map"><i>◎</i>Map</button>
-  <button data-go="timer"><i>◷</i>Timer</button>
-  <button data-go="history"><i>≡</i>Trips</button>
+<header class="bar"><div>
+  <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 20V4h5a5 5 0 0 1 0 10H9"/></svg></span><div><b>Park or Pivot</b><small>New York City</small></div></div>
+  <button class="iconbtn" id="settingsBtn" aria-label="Settings"><span class="i"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span></button>
+</div></header>
+<div class="app"><main id="view"></main></div>
+<nav class="tabs" id="tabs" aria-label="Main"><div>
+  <button data-go="where"><span class="i"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>Plan</button>
+  <button data-go="map"><span class="i"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></span>Map</button>
+  <button data-go="timer"><span class="i"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span>Timer</button>
+  <button data-go="history"><span class="i"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span>Trips</button>
 </div></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const AREAS=[
@@ -135,7 +197,7 @@ const AREAS=[
 AREAS.sort((a,b)=>a.name.localeCompare(b.name));const FINE=65, FINE_DP=115, LATE_COST=[0,20,60];
 const DUR_LABEL={1:"1 hr",2:"2 hrs",4:"Half day",9:"All day"};
 const store={get(k,d){try{const v=localStorage.getItem("pop_"+k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem("pop_"+k,JSON.stringify(v));}catch(e){}}};
-const settings=Object.assign({vot:25,walk:15,beep:true,mode:"car",voice:false},store.get("settings",{}));
+const settings=Object.assign({vot:25,walk:15,mode:"car"},store.get("settings",{}));
 settings.vot=Math.min(200,Math.max(5,+settings.vot||25));
 let trip=Object.assign({area:null,when:autoWhen(),dur:2,arrive:null,stakes:1,mins:15},store.get("lastTrip",{}));
 let view="where", live=store.get("live",null), result=null, query="";
@@ -191,209 +253,284 @@ function calcDelivery(t,a,vot,slack,search,learned,stakes){
   const beMin=Math.min(20,Math.max(0,(garage.cost-(0.15*FINE))*60/vot));
   return {a,vot,slack,circle,garage,pivot,best,beMin,beWhy:"money",gPrice:0,search:hunt,learned,live:!!a.src,delivery:true};
 }
-// ---------- Screens: one question each ----------
+// ---------- Interface ----------
+const SVG={
+ car:'<path d="M5 17h14M6 17v2M18 17v2M3 13l2-6h14l2 6v4H3z"/><path d="M7 14h.01M17 14h.01"/>',
+ garage:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9.5 17V7h3.5a3 3 0 0 1 0 6H9.5"/>',
+ walk:'<circle cx="13" cy="4.5" r="1.8"/><path d="m9 21 2.2-6 2.8 3v3M7 12.5 10 9h3l2 3.5 3 1M11.2 15 10.3 10"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+ loc:'<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+ nav:'<path d="m3 11 18-8-8 18-2-8z"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+ share:'<path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+ back:'<path d="m15 18-6-6 6-6"/>',
+ chev:'<path d="m9 18 6-6-6-6"/>',
+ warn:'<path d="M12 3 2 20h20L12 3zM12 10v4M12 17h.01"/>',
+ check:'<path d="m5 12 5 5L20 7"/>',
+ recent:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+ ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'
+};
+const ic=(n,c="")=>`<span class="i ${c}" aria-hidden="true"><svg viewBox="0 0 24 24">${SVG[n]}</svg></span>`;
+const OPT_ICON={circle:"car",garage:"garage",pivot:"walk"};
+function level(min){return min<10?["Easy","good"]:min<18?["Moderate","warn"]:["Hard","bad"];}
+function gFrom(a){return a.garages?Math.min(...a.garages.map(g=>g.p)):a.garage[2];}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+let toastT=null;function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2200);}
+
 function go(v){view=v;render();window.scrollTo(0,0);}
-function render(){$("#view").innerHTML=({where,howlong,when,answer,timer,settings:settingsScreen,history,map})[view]();
-  const tabOf={where:"where",howlong:"where",when:"where",answer:"where",map:"map",timer:"timer",history:"history",settings:""}[view];
-  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.go===tabOf));wire();}
-// ---------- Map: a drawn city, dots sized by how long parking takes right now ----------
+function render(){$("#view").innerHTML=({where,trip:tripScreen,answer,timer,settings:settingsScreen,history,map})[view]();
+  const tabOf={where:"where",trip:"where",answer:"where",map:"map",timer:"timer",history:"history",settings:""}[view];
+  document.querySelectorAll("#tabs button").forEach(b=>{b.classList.toggle("on",b.dataset.go===tabOf);b.setAttribute("aria-current",b.dataset.go===tabOf?"page":"false");});
+  $("#settingsBtn").classList.toggle("on",view==="settings");
+  wire();}
+
+// ---------- Plan: where to ----------
+let nearby=null, me=null;
+function areaRow(a,extra){const now=autoWhen(),s=a.search[now],[lv,cls]=level(s);
+  return `<button class="item" data-area="${a.id}"${extra||""}><span class="item-icon">${ic("loc")}</span><span class="item-main"><b>${a.name}</b><small>About ${s} min to park now · Garage from ${money(gFrom(a))}</small></span><span class="badge ${cls}">${lv}</span></button>`;}
+function where(){
+  const q=query.trim().toLowerCase();
+  const list=AREAS.filter(a=>!q||a.name.toLowerCase().includes(q));
+  const last=store.get("lastResult",null);
+  const locOK=store.get("locOK",false);
+  return `<section class="screen">
+    <div><h1>Where are you headed?</h1><p class="sub">Circle, take a garage, or park farther out and walk. We'll pick for you.</p></div>
+    ${live?`<button class="item card" data-go="timer" style="border-color:var(--accent)"><span class="item-icon accent">${ic("timer")}</span><span class="item-main"><b>Timer running · ${A(live.area).name}</b><small>${fmtClock(elapsed())} so far · tap to return</small></span>${ic("chev","chev")}</button>`:""}
+    <label class="searchbox">${ic("search")}<input id="q" type="search" placeholder="Search neighborhoods" value="${esc(query)}" autocomplete="off" aria-label="Search neighborhoods"></label>
+    ${!q?`<div class="list">
+      ${nearby?`<button class="item" data-area="${nearby.id}"><span class="item-icon accent">${ic("nav")}</span><span class="item-main"><b>${nearby.name}</b><small>Near you</small></span>${ic("chev","chev")}</button>`
+        :`<button class="item" id="locBtn"><span class="item-icon accent">${ic("nav")}</span><span class="item-main"><b>${locOK?"Use my location":"Allow location"}</b><small>Find the neighborhood you're in</small></span>${ic("chev","chev")}</button>`}
+      ${last?`<button class="item" data-area="${last.trip.area}" data-repeat="1"><span class="item-icon">${ic("recent")}</span><span class="item-main"><b>${A(last.trip.area).name}</b><small>Last trip · ${DUR_LABEL[last.trip.dur]||""}</small></span>${ic("chev","chev")}</button>`:""}
+    </div>
+    <p class="hint" id="locMsg" hidden></p>`:`<p class="hint" id="locMsg" hidden></p>`}
+    <div class="section"><div class="row-between"><h3>${q?`Results`:`Neighborhoods`}</h3><span class="fine">${list.length} of ${AREAS.length}</span></div>
+      ${list.length?`<div class="list">${list.map(a=>areaRow(a)).join("")}</div>`:`<div class="card empty">${ic("search","lg")}<b>No neighborhood matches "${esc(query)}"</b><span class="fine">Try a shorter name, like "Village" or "Park".</span></div>`}
+    </div>
+  </section>`;
+}
+
+// ---------- Plan: trip details ----------
+function tripScreen(){const a=A(trip.area),s=a.search[autoWhen()],[lv,cls]=level(s);
+  return `<section class="screen">
+    <button class="backlink" data-go="where">${ic("back","sm")}Neighborhoods</button>
+    <div class="card pad" style="display:flex;flex-direction:column;gap:6px">
+      <div class="row-between"><h2>${a.name}</h2><span class="badge ${cls}">${lv}</span></div>
+      <p class="hint">About ${s} min to find street parking right now. Meters $${a.meter.toFixed(2)}/hr, garages from ${money(gFrom(a))}.</p>
+    </div>
+    <div class="card pad" style="display:flex;flex-direction:column;gap:20px">
+      <div class="field"><span class="label">How long are you staying?</span>
+        <div class="chips" role="group" aria-label="How long">${[[1,"1 hr"],[2,"2 hrs"],[4,"Half day"],[9,"All day"]].map(([v,l])=>`<button class="${trip.dur===v?"on":""}" data-dur="${v}" aria-pressed="${trip.dur===v}">${l}</button>`).join("")}</div></div>
+      <div class="field"><span class="label">When do you need to be there?</span>
+        <div class="chips" role="group" aria-label="Be there by">${[[0,"Now"],[15,"15 min"],[30,"30 min"],[60,"1 hr+"]].map(([v,l])=>`<button class="${trip.mins===v?"on":""}" data-mins="${v}" aria-pressed="${trip.mins===v}">${l}</button>`).join("")}</div></div>
+    </div>
+    <button class="btn primary" id="goBtn">Show my best option</button>
+    <p class="fine">We compare circling, a garage and parking farther out, counting money, your time (${money(settings.vot)}/hr), ticket risk and being late.</p>
+  </section>`;}
+
+// ---------- Answer ----------
+function answer(){
+  trip.when=autoWhen(); trip.stakes=trip.mins===0?2:trip.mins<=15?2:trip.mins<=30?1:0;
+  result=calc(trip); const r=result,{circle,garage,pivot,best,a}=r;
+  const mins=Math.round(r.search);
+  const head=best.name;
+  let text;
+  if(r.delivery){
+    text=best===garage?`Quickest, but about a 1-in-3 chance of a ${money(FINE_DP)} ticket.`:best===circle?`About <b>${mins} min</b> to find a loading zone.`:`About <b>${pivot.walk} min</b> to carry in from a block out.`;
+  } else if(best===circle){
+    text=`Street parking should take about <b>${mins} min</b>. Counting your time, that beats the ${money(r.gPrice)} garage.`;
+  } else if(best===garage){
+    text=`The street would take about <b>${mins} min</b>${circle.late>0?" and make you late":""}. A garage is ${money(r.gPrice)} with a ${a.gWalk} min walk.`;
+  } else {
+    text=`Park about <b>${a.alt.walk} min</b> away, where spots open up faster. It beats ${mins} min of circling or a ${money(r.gPrice)} garage.`;
+  }
+  let limit="";
+  if(!r.delivery){
+    const m=Math.round(r.beMin);
+    if(best===circle) limit=m<1?`No spot right away? Head to a garage.`:`No spot in <b>${m} min</b>? Head to a garage.`;
+    else if(best===pivot) limit=m<1?`Don't try the door. Park farther out.`:`Trying near the door first? Give it <b>${m} min</b>, then park farther out.`;
+    else if(best===garage&&r.beMin>=1&&r.beMin<r.search) limit=`Trying the street anyway? Stop after <b>${Math.round(r.beMin)} min</b>.`;
+  }
+  const asp=a.asp&&trip.when==="wd_day"&&!r.delivery;
+  store.set("lastResult",{trip:{...trip},bestName:head,t:Date.now()});
+  {const h=store.get("history",[]);const top=h[0];if(!(top&&top.trip.area===trip.area&&top.trip.dur===trip.dur&&Date.now()-top.t<600000)){h.unshift({trip:{...trip},bestName:head,t:Date.now()});store.set("history",h.slice(0,20));}}
+  const opts=[circle,garage,pivot].map(o=>{const off=o.allowed===false;
+    return `<div class="opt ${o===best?"best":""}"><span class="item-icon ${o===best?"accent":""}">${ic(OPT_ICON[o.id])}</span>
+      <span class="item-main"><b>${o.name}${o===best?` <span class="badge accent" style="vertical-align:1px;margin-left:4px">Best</span>`:""}</b><small>${o.outlay?money(o.outlay)+" · ":""}${Math.round(o.time)} min · ${Math.round(o.risk*100)}% ticket risk${o.late>0?" · late":""}${off?" · over your max walk":""}</small></span>
+      <span class="price"><b>${money(o.cost)}</b><small>total</small></span></div>`;}).join("");
+  const glist=a.garages?`<div class="list">${a.garages.map(g=>`<a class="item" href="${mapsDir(g.addr)}" target="_blank" rel="noopener"><span class="item-icon">${ic("garage")}</span><span class="item-main"><b>${g.addr}</b><small>${esc(g.n)}</small></span><span class="badge plain">${money(g.p)}</span></a>`).join("")}</div>`:"";
+  const startLabel=best===garage?"Try the street anyway":"Start search timer";
+  return `<section class="screen">
+    <div class="row-between"><button class="backlink" data-go="trip">${ic("back","sm")}Edit trip</button><button class="iconbtn" id="shareBtn" aria-label="Share">${ic("share")}</button></div>
+    <p class="fine" style="margin-top:-8px">${a.name} · ${DUR_LABEL[trip.dur]} · ${trip.mins===0?"arriving now":"in "+trip.mins+" min"}</p>
+    <div class="card rec">
+      <div class="rec-head"><span class="rec-icon">${ic(OPT_ICON[best.id],"lg")}</span><div><span class="badge good">${ic("check","sm")}Recommended</span><h1 style="margin-top:6px">${head}</h1></div></div>
+      <p class="why">${text}</p>
+      <div class="stats"><div class="stat"><small>Time</small><b>${Math.round(best.time)} min</b></div><div class="stat"><small>You pay</small><b>${money(best.outlay)}</b></div><div class="stat"><small>Walk</small><b>${best.walk} min</b></div></div>
+      ${limit?`<div class="callout">${ic("clock")}<p class="limit">${limit}</p></div>`:""}
+    </div>
+    ${asp?`<div class="banner">${ic("warn")}<p>Street cleaning runs on weekday mornings here. Check the sign before you leave the car.</p></div>`:""}
+    ${best===garage&&!r.delivery?`<a class="btn primary" href="${mapsSearch(a)}" target="_blank" rel="noopener">${ic("nav")}Navigate to a garage</a><button class="btn secondary" id="startLive">${startLabel}</button>`
+      :`<button class="btn primary" id="startLive">${ic("timer")}${startLabel}</button>`}
+    <div class="section"><h3>Compare options</h3><div class="list">${opts}</div>
+      <details class="how"><summary>How we decide</summary><p class="fine">Total cost = what you pay + your time at ${money(r.vot)}/hr + the chance of a ticket (${money(FINE)} meter, ${money(FINE_DP)} double-parking) + a penalty for being late. Lowest total wins. ${r.learned?`Search time blends in your ${r.learned} logged trip${r.learned>1?"s":""} here.`:"Search times are estimates from published averages and interviews, and improve as you use the timer."}</p></details>
+    </div>
+    ${best===garage&&EMBED&&!r.delivery?`<div class="gmap" style="height:220px"><iframe src="${embedUrl(a)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Garages near ${a.name}"></iframe></div>`:""}
+    ${a.garages?`<div class="section"><div class="row-between"><h3>Garages nearby</h3><a class="link" href="${spotUrl(a)}" target="_blank" rel="noopener">Book on SpotHero</a></div>${glist}<p class="fine">${a.src}. Prices are "from" rates.</p></div>`
+      :`<div class="section"><h3>Garages nearby</h3><a class="btn secondary" href="${mapsSearch(a)}" target="_blank" rel="noopener">${ic("ext")}Find garages in Google Maps</a><p class="fine">Garage prices here are estimates.</p></div>`}
+  </section>`;
+}
+
+// ---------- Timer ----------
+function timer(){
+  if(!live){ const r=trip.area?calc(trip):null;
+    return `<section class="screen"><div><h1>Search timer</h1><p class="sub">Start it when you begin looking. It tells you when to stop.</p></div>
+      ${r?`<div class="card pad" style="display:flex;flex-direction:column;gap:14px"><div class="row-between"><div><b>${r.a.name}</b><p class="hint">${DUR_LABEL[trip.dur]} · limit ${Math.max(1,Math.round(r.beMin))} min</p></div>${ic("timer","lg")}</div><button class="btn primary" id="startLive">Start timer</button></div>`
+        :`<div class="card empty">${ic("timer","lg")}<b>No trip yet</b><span class="fine">Pick where you're going first.</span><button class="btn soft" data-go="where" style="margin-top:6px">Plan a trip</button></div>`}
+    </section>`; }
+  const be=Math.max(1,live.beMin), a=A(live.area), walk=live.fb==="pivot";
+  return `<section class="screen">
+    <div class="card session">
+      <div class="row-between"><div><b>${a.name}</b><p class="hint">Searching for a spot</p></div><span class="badge accent" id="liveBadge">Searching</span></div>
+      <div class="ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="46"/><circle class="prog" id="prog" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg>
+        <div class="inner"><div class="clock" id="clock">0:00</div><span class="fine" id="limitNote">limit ${Math.round(be)} min</span></div></div>
+      <p class="livemsg" id="liveMsg"></p>
+      <button class="btn primary" id="foundBtn">${ic("check")}Found a spot</button>
+      <a class="btn danger" id="pivotBtn" href="${walk?`https://www.google.com/maps/@${a.lat},${a.lng},15z`:mapsSearch(a)}" target="_blank" rel="noopener">${walk?`${ic("walk")}Park farther out`:`${ic("garage")}Go to a garage${live.gPrice?" · "+money(live.gPrice):""}`}</a>
+      <button class="btn text" id="cancelLive">Cancel timer</button>
+    </div>
+    <p class="fine">Your search time is saved when you tap Found a spot, so estimates for ${a.name} get better.</p>
+  </section>`;
+}
+
+// ---------- Trips ----------
+function history(){const h=store.get("history",[]),obs=store.get("obs",[]);
+  const found=h.filter(x=>/^Found/.test(x.outcome||"")).length;
+  const avg=obs.length?Math.round(obs.reduce((s,o)=>s+o.min,0)/obs.length):null;
+  const when=t=>new Date(t).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  return `<section class="screen"><div class="row-between"><h1>Trips</h1>${h.length?`<button class="link" id="clearHist">Clear</button>`:""}</div>
+  ${h.length?`<div class="kpis"><div class="card kpi"><small>Trips</small><b>${h.length}</b></div><div class="card kpi"><small>Spots found</small><b>${found}</b></div><div class="card kpi"><small>Avg search</small><b>${avg==null?"–":avg+" min"}</b></div></div>
+  <div class="list">${h.map((x,i)=>`<button class="item" data-load="${i}"><span class="item-icon ${x.outcome?"accent":""}">${ic(x.outcome?(/^Found/.test(x.outcome)?"check":/farther/.test(x.outcome)?"walk":"garage"):"recent")}</span><span class="item-main"><b>${A(x.trip.area).name}</b><small>${esc(x.outcome||x.bestName)} · ${when(x.t)}</small></span>${ic("chev","chev")}</button>`).join("")}</div>`
+  :`<div class="card empty">${ic("list","lg")}<b>No trips yet</b><span class="fine">Plans and timer results show up here.</span><button class="btn soft" data-go="where" style="margin-top:6px">Plan a trip</button></div>`}
+  </section>`;}
+
+// ---------- Settings ----------
+function settingsScreen(){const obs=store.get("obs",[]);
+  return `<section class="screen"><h1>Settings</h1>
+  <div class="card">
+    <div class="group"><div class="field"><label>Who's driving</label><div class="seg" data-set="mode">${[["car","Me, parking"],["delivery","Delivery stop"]].map(([v,l])=>`<button data-v="${v}" class="${settings.mode===v?"on":""}">${l}</button>`).join("")}</div></div>
+      <div class="field"><label>Longest walk I'll take</label><div class="seg" data-set="walk">${[5,10,15,20].map(v=>`<button data-v="${v}" class="${settings.walk===v?"on":""}">${v} min</button>`).join("")}</div></div>
+      <div class="field"><label for="vot">My time is worth</label><div class="money"><span>$</span><input id="vot" type="number" inputmode="decimal" min="5" max="200" step="5" value="${settings.vot}"><span>/ hour</span></div><p class="fine">Used to weigh minutes spent circling against money. Between $5 and $200.</p></div>
+    </div>
+    <div class="group"><div class="row-between"><div><b>Learned search times</b><p class="fine">${obs.length?`${obs.length} logged search${obs.length>1?"es":""}`:"None yet"}</p></div><button class="btn soft" id="forgetBtn" style="width:auto;min-height:40px;padding:8px 14px">Reset</button></div></div>
+  </div>
+  <p class="fine">Park or Pivot is a prototype from NYU SPS Schack Institute of Real Estate. Search times are estimates; garage prices are SpotHero "from" rates (Dec 2026) where listed. The app never plays sound.</p>
+  </section>`;}
+
+// ---------- Map ----------
 const PX=lng=>(lng+74.07)*0.76*900, PY=lat=>(40.90-lat)*900;
 const LAND={manhattan:[[40.877,-73.922],[40.868,-73.910],[40.835,-73.934],[40.800,-73.928],[40.775,-73.942],[40.740,-73.971],[40.710,-73.976],[40.700,-74.012],[40.706,-74.019],[40.740,-74.010],[40.770,-73.995],[40.800,-73.973],[40.830,-73.953],[40.855,-73.930]],
  bkqn:[[40.790,-73.935],[40.760,-73.905],[40.790,-73.850],[40.800,-73.800],[40.760,-73.760],[40.700,-73.760],[40.640,-73.780],[40.580,-73.830],[40.570,-73.940],[40.600,-74.020],[40.650,-74.030],[40.700,-74.000],[40.720,-73.970],[40.740,-73.955],[40.760,-73.940]],
  bronx:[[40.877,-73.922],[40.900,-73.900],[40.910,-73.850],[40.870,-73.790],[40.800,-73.790],[40.800,-73.870],[40.830,-73.930]],
  si:[[40.650,-74.080],[40.640,-74.050],[40.600,-74.060],[40.560,-74.120],[40.520,-74.200],[40.560,-74.250],[40.620,-74.200],[40.650,-74.120]],
  nj:[[40.930,-74.260],[40.930,-74.030],[40.700,-74.030],[40.650,-74.080],[40.620,-74.200],[40.560,-74.260]]};
-let me=null;
+let mapSel=null;
 function map(){
   const now=autoWhen();
   const poly=pts=>pts.map(([la,lo])=>`${PX(lo).toFixed(1)},${PY(la).toFixed(1)}`).join(" ");
-  const dots=AREAS.map(a=>{const t=a.search[now];const r=1.6+Math.min(4,t/7);return `<circle class="dot ${a.garages?"real":"est"} ${trip.area===a.id?"sel":""}" cx="${PX(a.lng).toFixed(1)}" cy="${PY(a.lat).toFixed(1)}" r="${r.toFixed(1)}" data-pick="${a.id}"><title>${a.name}: about ${t} min</title></circle>`;}).join("");
-  const sel=trip.area?A(trip.area):null;
-  if(EMBED) return `<section class="screen">
-    <h2>Map</h2>
-    ${gmap(sel||A(nearby?nearby.id:"midtown"),380)}
-    <div class="list">${sel?`<button class="choice primary" data-area="${sel.id}">${sel.name} ›</button>`:""}<select class="search" id="mapSel"><option value="">Choose a neighborhood</option>${AREAS.map(a=>`<option value="${a.id}" ${sel&&sel.id===a.id?"selected":""}>${a.name}</option>`).join("")}</select></div>
-  </section>`;
+  const sel=mapSel?A(mapSel):null;
+  const dots=AREAS.map(a=>{const t=a.search[now],[,cls]=level(t);const r=2.2+Math.min(2.6,t/10);return `<circle class="spot ${cls} ${sel&&sel.id===a.id?"sel":""}" cx="${PX(a.lng).toFixed(1)}" cy="${PY(a.lat).toFixed(1)}" r="${(sel&&sel.id===a.id?r+1.2:r).toFixed(1)}" data-pick="${a.id}" tabindex="0" role="button" aria-label="${a.name}, about ${t} minutes to park"><title>${a.name}: about ${t} min</title></circle>`;}).join("");
+  const [lv,cls]=sel?level(sel.search[now]):[];
   return `<section class="screen">
-    <h2>Map</h2>
-    <div class="map"><svg viewBox="0 0 185 250" aria-label="Map of New York neighborhoods">
+    <div><h1>Parking right now</h1><p class="sub">How long it takes to find a street spot, by neighborhood.</p></div>
+    <div class="card mapwrap"><svg viewBox="0 0 185 250" role="img" aria-label="Map of New York neighborhoods colored by how hard parking is">
       <rect class="water" x="0" y="0" width="185" height="250"/>
       <polygon class="land" points="${poly(LAND.nj)}"/><polygon class="land" points="${poly(LAND.bronx)}"/><polygon class="land" points="${poly(LAND.bkqn)}"/><polygon class="land" points="${poly(LAND.si)}"/><polygon class="land" points="${poly(LAND.manhattan)}"/>
-      <text x="${PX(-73.90)}" y="${PY(40.885)}">Bronx</text><text x="${PX(-73.87)}" y="${PY(40.72)}">Queens</text><text x="${PX(-73.97)}" y="${PY(40.645)}">Brooklyn</text><text x="${PX(-74.06)}" y="${PY(40.78)}">New Jersey</text><text x="${PX(-74.0)}" y="${PY(40.70)}" style="font-size:4.5px;fill:#4A5A72">Hudson</text>
-      ${me?`<circle class="me-ring" cx="${PX(me.lng).toFixed(1)}" cy="${PY(me.lat).toFixed(1)}" r="5"/><circle class="me" cx="${PX(me.lng).toFixed(1)}" cy="${PY(me.lat).toFixed(1)}" r="1.8"/>`:""}
+      <text x="${PX(-73.90)}" y="${PY(40.885)}">Bronx</text><text x="${PX(-73.87)}" y="${PY(40.72)}">Queens</text><text x="${PX(-73.97)}" y="${PY(40.645)}">Brooklyn</text><text x="${PX(-74.06)}" y="${PY(40.78)}">New Jersey</text>
+      ${me?`<circle class="me-ring" cx="${PX(me.lng).toFixed(1)}" cy="${PY(me.lat).toFixed(1)}" r="6"/><circle class="me" cx="${PX(me.lng).toFixed(1)}" cy="${PY(me.lat).toFixed(1)}" r="2"/>`:""}
       ${dots}
-    </svg><span class="maplabel">bigger dot · slower to park</span></div>
-    ${sel?`<button class="choice primary" data-area="${sel.id}">${sel.name} · ${sel.search[now]} min ›</button>`:""}
-    ${!me?`<button class="choice ghost" id="mapLoc">Where am I</button>`:""}
+    </svg></div>
+    <div class="legend"><span><i style="background:var(--good)"></i>Easy, under 10 min</span><span><i style="background:var(--warn)"></i>Moderate</span><span><i style="background:var(--bad)"></i>Hard, 18 min +</span></div>
+    ${sel?`<div class="card pad" style="display:flex;flex-direction:column;gap:12px"><div class="row-between"><h2>${sel.name}</h2><span class="badge ${cls}">${lv}</span></div><p class="hint">About ${sel.search[now]} min to park now · Garage from ${money(gFrom(sel))}</p><button class="btn primary" data-area="${sel.id}">Plan a trip here</button></div>`
+      :`<p class="hint">Tap a dot, or pick a neighborhood below.</p>`}
+    <select class="select" id="mapSel" aria-label="Choose a neighborhood"><option value="">Choose a neighborhood</option>${AREAS.map(a=>`<option value="${a.id}" ${sel&&sel.id===a.id?"selected":""}>${a.name}</option>`).join("")}</select>
+    ${!me?`<button class="btn secondary" id="mapLoc">${ic("nav")}Show where I am</button>`:""}
   </section>`;
 }
-
-let nearby=null;
-function where(){
-  const q=query.trim().toLowerCase();
-  const list=AREAS.filter(a=>!q||a.name.toLowerCase().includes(q));
-  const last=store.get("lastResult",null);
-  return `<section class="screen">
-    <h1>Where to?</h1>
-    ${live?`<button class="choice primary" data-go="timer">Back to your timer · ${fmtClock(elapsed())}</button>`:""}
-    ${last&&!q?`<button class="choice" data-area="${last.trip.area}" data-repeat="1"><span>${A(last.trip.area).name}<br><small>Last time</small></span><span>›</span></button>`:""}
-    ${nearby?`<button class="choice" data-area="${nearby.id}"><span>${nearby.name}<br><small>Near you</small></span><span>›</span></button>`:`<button class="choice ${store.get("locOK",false)?"ghost":"primary"}" id="locBtn">${store.get("locOK",false)?"Near me":"Allow location"}</button>`}
-    <p class="note" id="locMsg" hidden></p>
-    <input class="search" id="q" placeholder="Search" value="${query}" autocomplete="off">
-    <div class="list">${list.map(a=>`<button class="choice" data-area="${a.id}"><span>${a.name}</span><span>›</span></button>`).join("")||`<p class="note">No match.</p>`}</div>
-  </section>`;
-}
-function howlong(){return `<section class="screen">
-    <p class="step">${A(trip.area).name}</p><h1>How long?</h1>
-    <div class="list">${[[1,"An hour"],[2,"Two hours"],[4,"Half a day"],[9,"All day"]].map(([v,l])=>`<button class="choice ${trip.dur===v?"on":""}" data-dur="${v}"><span>${l}</span><span>›</span></button>`).join("")}</div>
-    <div class="foot"><button data-go="where">‹ Back</button></div>
-  </section>`;}
-function when(){return `<section class="screen">
-    <p class="step">${A(trip.area).name}</p><h1>Be there by?</h1>
-    <div class="list">${[[0,"Now"],[15,"15 min"],[30,"30 min"],[60,"An hour +"]].map(([v,l])=>`<button class="choice ${trip.mins===v?"on":""}" data-mins="${v}"><span>${l}</span><span>›</span></button>`).join("")}</div>
-    <div class="foot"><button data-go="howlong">‹ Back</button></div>
-  </section>`;}
-
-function answer(){
-  trip.when=autoWhen(); trip.stakes=trip.mins===0?2:trip.mins<=15?2:trip.mins<=30?1:0;
-  result=calc(trip); const r=result,{circle,garage,pivot,best,a}=r;
-  const spot=spotUrl(a);
-  const glist=a.garages?`<div class="glist">${a.garages.map(g=>`<div class="g"><div><b>${money(g.p)}</b><span>${g.addr}</span></div><a class="mini" href="${mapsDir(g.addr)}" target="_blank" rel="noopener">Go</a></div>`).join("")}</div>`:"";
-  let head,text,action;
-  const mins=Math.round(r.search);
-  if(r.delivery){
-    head=best===circle?"Loading zone.":best===garage?"Double-park.":"A block away.";
-    text=best===garage?`About a 1-in-3 chance of a ${money(FINE_DP)} ticket.`:`About ${mins} min to find one.`;
-    action=`<button class="choice primary" id="startLive">Start timer</button>`;
-  } else if(best===circle){
-    head="Circle.";
-    text=`About <b>${mins} min</b> to find a spot. Cheaper than the ${money(r.gPrice)} garage.`;
-    action=`<button class="choice primary" id="startLive">Start timer</button>`;
-  } else if(best===garage){
-    head="Garage.";
-    text=`Street: about <b>${mins} min</b>${circle.late>0?" and late":""}. Garage: ${money(r.gPrice)}, ${a.gWalk} min walk.`;
-    action=`${gmap(a,240)}${glist}<a class="choice ${EMBED?"ghost":"primary"}" href="${mapsSearch(a)}" target="_blank" rel="noopener">Open in Google Maps</a>`;
-  } else {
-    head="Walk in.";
-    text=`Park <b>${a.alt.walk} min</b> out. Beats ${mins} min of circling or a ${money(r.gPrice)} garage.`;
-    action=`<button class="choice primary" id="startLive">Start timer</button>`;
-  }
-  let limit="";
-  if(best===circle||best===pivot){const m=Math.round(r.beMin);limit=m<1?`No spot straight away? Garage.`:`No spot in <b>${m} min</b>? Garage.`;}
-  else if(best===garage&&r.beMin>=1&&r.beMin<r.search) limit=`Trying the street anyway? <b>${Math.round(r.beMin)} min</b>, max.`;
-  const asp=a.asp&&trip.when==="wd_day"&&!r.delivery;
-  store.set("lastResult",{trip:{...trip},bestName:head,t:Date.now()});
-  {const h=store.get("history",[]);const top=h[0];if(!(top&&top.trip.area===trip.area&&top.trip.dur===trip.dur&&Date.now()-top.t<600000)){h.unshift({trip:{...trip},bestName:head,t:Date.now()});store.set("history",h.slice(0,20));}}
-  const rows=[["Street",circle],["Garage",garage],["Walk in",pivot]].map(([n,o])=>`<div class="row ${o===best?"best":""}"><span>${n}<br><small style="color:var(--muted)">${o.outlay?money(o.outlay)+" · ":""}${Math.round(o.time)} min${o.late>0?" · late":""}</small></span><b>${money(o.cost)}</b></div>`).join("");
-  return `<section class="screen">
-    <p class="step">${a.name} · ${DUR_LABEL[trip.dur]} · ${trip.mins===0?"now":trip.mins+" min"}</p>
-    <div class="answer"><h1>${head}</h1><p>${text}</p>${limit?`<div class="rule"></div><p class="big">${limit}</p>`:""}</div>
-    ${action}
-    ${best===garage?`<button class="choice ghost" id="startLive">Try the street anyway</button>`:`<a class="choice ghost" href="${mapsSearch(a)}" target="_blank" rel="noopener">Garages instead</a>`}
-    ${asp?`<p class="warn">Street cleaning on weekday mornings. Check the sign.</p>`:""}
-    <details><summary>Why</summary><div class="why" style="margin-top:12px">
-      ${rows}
-      <p class="note">Cost to you = money + time (${money(r.vot)}/hr) + ticket risk + lateness.</p>
-      ${a.garages&&best!==garage?glist:""}
-      ${a.garages?`<a class="choice ghost" href="${spot}" target="_blank" rel="noopener">Book on SpotHero</a>`:""}
-      <p class="note">${r.learned?`Search time from your ${r.learned} trip${r.learned>1?"s":""}.`:"Search time is an estimate."}${a.garages?" Garage prices: SpotHero.":" Garage prices: estimate."}</p>
-    </div></details>
-    <div class="foot"><button data-go="when">‹ Back</button><button id="shareBtn">Share</button></div>
-  </section>`;
-}
-
-function timer(){
-  if(!live){ const r=trip.area?calc(trip):null; return `<section class="screen"><h2>Timer</h2><p class="lead">${r?`${r.a.name} · limit ${Math.max(1,Math.round(r.beMin))} min`:"Pick a destination first."}</p>${r?`<button class="choice primary" id="startLive">Start</button>`:`<button class="choice ghost" data-go="where">Where to?</button>`}</section>`; }
-  const be=Math.max(1,live.beMin), a=A(live.area);
-  return `<section class="screen">
-    <p class="step">${a.name}</p>
-    <div class="ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="47"/><circle class="prog" id="prog" cx="50" cy="50" r="47" stroke-dasharray="295.3" stroke-dashoffset="295.3"/></svg>
-      <div class="inner"><div class="clock" id="clock">0:00</div><span class="note">limit ${Math.round(be)} min</span></div></div>
-    <p class="livemsg" id="liveMsg"></p>
-    <button class="choice primary" id="foundBtn">Found a spot</button>
-    <a class="choice danger" id="pivotBtn" href="${mapsSearch(a)}" target="_blank" rel="noopener">Garage${live.gPrice?" · "+money(live.gPrice):""}</a>
-    <div class="foot"><button id="cancelLive">Cancel</button></div>
-  </section>`;
-}
-
-function history(){const h=store.get("history",[]);return `<section class="screen"><h2>Trips</h2>
-  <div class="list">${h.length?h.map((x,i)=>`<button class="choice" data-load="${i}"><span>${A(x.trip.area).name}<br><small>${x.outcome||x.bestName}</small></span><span>›</span></button>`).join(""):`<p class="note">Nothing yet.</p>`}</div>
-  ${h.length?`<div class="foot"><span></span><button id="clearHist">Clear</button></div>`:""}</section>`;}
-
-function settingsScreen(){return `<section class="screen"><h2>Settings</h2>
-  <div class="field"><label>Driving</label><div class="seg" data-set="mode">${[["car","Myself"],["delivery","Delivery"]].map(([v,l])=>`<button data-v="${v}" class="${settings.mode===v?"on":""}">${l}</button>`).join("")}</div></div>
-  <div class="field"><label>Max walk</label><div class="seg" data-set="walk">${[5,10,15,20].map(v=>`<button data-v="${v}" class="${settings.walk===v?"on":""}">${v} min</button>`).join("")}</div></div>
-  <div class="field"><label for="vot">My hour is worth ($)</label><input id="vot" type="number" min="5" max="200" step="5" value="${settings.vot}"></div>
-  <div class="field"><label>Beep at limit</label><div class="seg" data-set="beep">${[["true","Yes"],["false","No"]].map(([v,l])=>`<button data-v="${v}" class="${String(settings.beep)===v?"on":""}">${l}</button>`).join("")}</div></div>
-  <div class="field"><label>Read aloud</label><div class="seg" data-set="voice">${[["true","Yes"],["false","No"]].map(([v,l])=>`<button data-v="${v}" class="${String(settings.voice)===v?"on":""}">${l}</button>`).join("")}</div></div>
-  <button class="choice ghost" id="forgetBtn">Reset learned times</button>
-  <p class="note">Prototype · NYU Schack</p></section>`;}
 
 // ---------- Wiring ----------
+function pickArea(id){trip.area=id;query="";store.set("lastTrip",trip);go("trip");}
 function wire(){
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
   $("#settingsBtn").onclick=()=>go(view==="settings"?"where":"settings");
   if(view==="where"){
-    document.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>{trip.area=b.dataset.area;query="";store.set("lastTrip",trip);if(b.dataset.repeat){go("when");}else go("howlong");});
+    document.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>pickArea(b.dataset.area));
     $("#q").oninput=e=>{query=e.target.value;const pos=e.target.selectionStart;render();const q=$("#q");q.focus();q.setSelectionRange(pos,pos);};
     const lb=$("#locBtn"); if(lb) lb.onclick=()=>locate(false);
   }
-  if(view==="map"){
-    document.querySelectorAll("[data-pick]").forEach(d=>d.onclick=()=>{trip.area=d.dataset.pick;store.set("lastTrip",trip);render();});
-    const ms=$("#mapSel"); if(ms) ms.onchange=e=>{if(e.target.value){trip.area=e.target.value;store.set("lastTrip",trip);render();}};
-    document.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>{trip.area=b.dataset.area;store.set("lastTrip",trip);go("howlong");});
-    const ml=$("#mapLoc"); if(ml) ml.onclick=()=>{navigator.geolocation&&navigator.geolocation.getCurrentPosition(pos=>{me={lat:pos.coords.latitude,lng:pos.coords.longitude};store.set("locOK",true);render();},()=>{ml.textContent="Location is off for this app";});};
+  if(view==="trip"){
+    const pick=(attr,key)=>document.querySelectorAll(`[${attr}]`).forEach(b=>b.onclick=()=>{trip[key]=+b.getAttribute(attr);store.set("lastTrip",trip);document.querySelectorAll(`[${attr}]`).forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b);});});
+    pick("data-dur","dur");pick("data-mins","mins");
+    $("#goBtn").onclick=()=>go("answer");
   }
-  if(view==="howlong") document.querySelectorAll("[data-dur]").forEach(b=>b.onclick=()=>{trip.dur=+b.dataset.dur;store.set("lastTrip",trip);go("when");});
-  if(view==="when") document.querySelectorAll("[data-mins]").forEach(b=>b.onclick=()=>{trip.mins=+b.dataset.mins;store.set("lastTrip",trip);go("answer");});
+  if(view==="map"){
+    document.querySelectorAll("[data-pick]").forEach(d=>{d.onclick=()=>{mapSel=d.dataset.pick;render();};d.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();d.onclick();}};});
+    $("#mapSel").onchange=e=>{if(e.target.value){mapSel=e.target.value;render();}};
+    document.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>pickArea(b.dataset.area));
+    const ml=$("#mapLoc"); if(ml) ml.onclick=()=>{if(!navigator.geolocation){toast("Location isn't available on this device.");return;}navigator.geolocation.getCurrentPosition(pos=>{me={lat:pos.coords.latitude,lng:pos.coords.longitude};store.set("locOK",true);render();},()=>toast("Location is off for this app."),{timeout:8000});};
+  }
   if(view==="answer"){
     const sl=$("#startLive"); if(sl) sl.onclick=startLive;
-    $("#shareBtn").onclick=()=>{const txt=`${result.a.name}: ${$(".answer h1").textContent} ${$(".answer p").textContent}`;if(navigator.share)navigator.share({text:txt}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>{$("#shareBtn").textContent="Copied";}).catch(()=>{});};
-    if(settings.voice)setTimeout(()=>{if(view!=="answer"||!$(".answer h1"))return;speak($(".answer h1").textContent+" "+$(".answer p").textContent+" "+($(".answer .big")?$(".answer .big").textContent:""));},300);
+    $("#shareBtn").onclick=()=>{const txt=`Parking in ${result.a.name}: ${$(".rec h1").textContent}. ${$(".rec p.why").textContent}`;
+      if(navigator.share)navigator.share({text:txt}).catch(()=>{});
+      else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast("Copied to clipboard")).catch(()=>toast("Couldn't copy"));
+      else toast("Sharing isn't available here");};
   }
   if(view==="timer"&&!live){const sl=$("#startLive");if(sl)sl.onclick=startLive;}
   if(view==="timer"&&live){
     $("#foundBtn").onclick=()=>{const o=store.get("obs",[]);o.push({area:live.area,when:live.trip.when,min:Math.max(1,Math.round(elapsed()/60))});store.set("obs",o.slice(-50));endLive("Found a spot after "+fmtClock(elapsed()));};
-    $("#pivotBtn").onclick=()=>{setTimeout(()=>endLive("Used a garage after "+fmtClock(elapsed())),300);};
-    $("#cancelLive").onclick=()=>{live=null;store.set("live",null);clearInterval(liveTimer);releaseWake();go("where");};
+    $("#pivotBtn").onclick=()=>{const walk=live.fb==="pivot";setTimeout(()=>endLive((walk?"Parked farther out after ":"Used a garage after ")+fmtClock(elapsed())),300);};
+    $("#cancelLive").onclick=()=>{live=null;store.set("live",null);clearInterval(liveTimer);releaseWake();go("where");toast("Timer cancelled");};
     tickLive();
   }
-  if(view==="history"){document.querySelectorAll("[data-load]").forEach(b=>b.onclick=()=>{const h=store.get("history",[]);trip=Object.assign({},trip,h[+b.dataset.load].trip);store.set("lastTrip",trip);go("answer");});const c=$("#clearHist");if(c)c.onclick=()=>{store.set("history",[]);render();};}
+  if(view==="history"){document.querySelectorAll("[data-load]").forEach(b=>b.onclick=()=>{const h=store.get("history",[]);trip=Object.assign({},trip,h[+b.dataset.load].trip);store.set("lastTrip",trip);go("answer");});const c=$("#clearHist");if(c)c.onclick=()=>{store.set("history",[]);render();toast("Trips cleared");};}
   if(view==="settings"){
     $("#vot").oninput=e=>{settings.vot=Math.min(200,Math.max(5,+e.target.value||25));store.set("settings",settings);}; $("#vot").onblur=e=>{e.target.value=settings.vot;};
-    document.querySelectorAll("[data-set]").forEach(seg=>seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=seg.dataset.set;settings[k]=(k==="beep"||k==="voice")?b.dataset.v==="true":k==="mode"?b.dataset.v:+b.dataset.v;seg.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));store.set("settings",settings);}));
-    $("#forgetBtn").onclick=()=>{store.set("obs",[]);$("#forgetBtn").textContent="Done";};
+    document.querySelectorAll("[data-set]").forEach(seg=>seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=seg.dataset.set;settings[k]=k==="mode"?b.dataset.v:+b.dataset.v;seg.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));store.set("settings",settings);}));
+    $("#forgetBtn").onclick=()=>{store.set("obs",[]);render();toast("Learned times reset");};
   }
 }
-function speak(txt){try{if(!("speechSynthesis" in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);speechSynthesis.speak(u);}catch(e){}}
-function locate(silent){const msg=$("#locMsg");if(!silent){msg.hidden=false;msg.textContent="Finding you…";}
-  if(!navigator.geolocation){if(!silent)msg.textContent="Location isn't available on this device. Pick from the list.";return;}
+function locate(silent){const msg=$("#locMsg");const say=t=>{if(!silent&&msg){msg.hidden=false;msg.textContent=t;}};say("Finding you…");
+  if(!navigator.geolocation){say("Location isn't available on this device. Pick from the list.");return;}
   navigator.geolocation.getCurrentPosition(pos=>{const {latitude:la,longitude:lo}=pos.coords;let best=null,bd=1e9;AREAS.forEach(a=>{const d=Math.hypot((a.lat-la)*111,(a.lng-lo)*85);if(d<bd){bd=d;best=a;}});
     store.set("locOK",true); me={lat:la,lng:lo};
-    if(bd>40){if(!silent)msg.textContent="You're outside New York. Pick where you're heading.";return;}
-    nearby=best; if(silent){if(view==="where")render();} else {trip.area=best.id;store.set("lastTrip",trip);go("howlong");}},
-  err=>{if(silent)return;msg.textContent=err&&err.code===1?"Location is turned off for this app. Allow it in your browser settings, or pick from the list.":"Couldn't get your location here. Pick from the list.";},{timeout:8000,maximumAge:60000});}
+    if(bd>40){say("You're outside New York. Pick where you're heading.");return;}
+    nearby=best; if(silent){if(view==="where")render();} else pickArea(best.id);},
+  err=>{if(silent)return;say(err&&err.code===1?"Location is off for this app. Allow it in your browser settings, or pick from the list.":"Couldn't get your location. Pick from the list.");},{timeout:8000,maximumAge:60000});}
 
-// ---------- Timer ----------
-let liveTimer=null, beeped=false, wake=null;
+// ---------- Timer engine (silent: vibration and a silent notification only) ----------
+let liveTimer=null, alerted=false, wake=null;
 async function keepAwake(){try{if("wakeLock" in navigator){wake=await navigator.wakeLock.request("screen");}}catch(e){}}
 function releaseWake(){try{wake&&wake.release();}catch(e){}wake=null;}
 function elapsed(){return live?Math.floor((Date.now()-live.t0)/1000):0;}
 function fmtClock(s){return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;}
-function startLive(){const r=calc(trip);const lim=r.best.id==="garage"&&r.beMin<1?5:Math.max(1,r.beMin);live={t0:Date.now(),area:trip.area,beMin:lim,gWalk:r.a.gWalk,gPrice:r.gPrice,trip:{...trip}};store.set("live",live);beeped=false;keepAwake();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});}catch(e){}go("timer");}
+function startLive(){const r=calc(trip);const lim=r.best.id==="garage"&&r.beMin<1?5:Math.max(1,r.beMin);live={t0:Date.now(),area:trip.area,beMin:lim,fb:r.best.id==="pivot"&&!r.delivery?"pivot":"garage",gWalk:r.a.gWalk,gPrice:r.gPrice,trip:{...trip}};store.set("live",live);alerted=false;keepAwake();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});}catch(e){}go("timer");}
 function endLive(outcome){const h=store.get("history",[]);h.unshift({trip:live.trip,bestName:outcome,outcome,t:Date.now()});store.set("history",h.slice(0,20));live=null;store.set("live",null);clearInterval(liveTimer);liveTimer=null;releaseWake();go("history");}
 function tickLive(){clearInterval(liveTimer);const f=()=>{if(view!=="timer"||!live){clearInterval(liveTimer);return;}
-  const s=elapsed(),be=Math.max(1,live.beMin),pct=Math.min(1,(s/60)/be);$("#clock").textContent=fmtClock(s);
-  const p=$("#prog");p.style.strokeDashoffset=String(295.3*(1-pct));p.classList.toggle("over",pct>=1);
-  const left=be-s/60;
-  if(left>0)$("#liveMsg").textContent=`${Math.ceil(left)} min left`;
-  else{$("#liveMsg").innerHTML=`<b>Time's up.</b> Garage.`;if(!beeped){beeped=true;try{navigator.vibrate&&navigator.vibrate([200,100,200,100,400]);}catch(e){}try{if(document.hidden&&"Notification" in window&&Notification.permission==="granted")new Notification("Time's up.",{body:`Stop looking in ${A(live.area).name}. Use a garage.`});}catch(e){}if(settings.beep){try{const c=new (window.AudioContext||window.webkitAudioContext)();const o=c.createOscillator(),g=c.createGain();o.frequency.value=440;g.gain.value=.1;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.5);}catch(e){}}if(settings.voice)speak("Time's up. Use a garage.");}}};
+  const s=elapsed(),be=Math.max(1,live.beMin),pct=Math.min(1,(s/60)/be),walk=live.fb==="pivot";$("#clock").textContent=fmtClock(s);
+  const p=$("#prog");p.style.strokeDashoffset=String(289*(1-pct));p.classList.toggle("over",pct>=1);
+  const left=be-s/60, badge=$("#liveBadge");
+  if(left>0){$("#liveMsg").textContent=`Keep looking. ${Math.ceil(left)} min left.`;}
+  else{$("#liveMsg").innerHTML=`<b>Time's up.</b> ${walk?"Park farther out.":"Head to a garage."}`;badge.textContent="Time's up";badge.className="badge bad";
+    if(!alerted){alerted=true;try{navigator.vibrate&&navigator.vibrate([200,100,200,100,400]);}catch(e){}
+      try{if(document.hidden&&"Notification" in window&&Notification.permission==="granted")new Notification("Time's up",{body:`Stop looking in ${A(live.area).name}. ${walk?"Park farther out and walk in.":"Head to a garage."}`,silent:true});}catch(e){}}}};
   f();liveTimer=setInterval(f,1000);}
 
-if(live) view="timer"; else if(!trip.area) view="where";
+if(live) view="timer";
 render();
 if(store.get("locOK",false)&&!live) locate(true);
 </script>
-
 </body>
 </html>
