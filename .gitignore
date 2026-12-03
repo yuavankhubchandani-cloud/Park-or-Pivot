@@ -1,0 +1,4 @@
+node_modules/
+test.html
+*.png
+sim_findings.json
