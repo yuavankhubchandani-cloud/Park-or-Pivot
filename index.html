@@ -45,7 +45,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;ba
 .iconbtn:hover,.iconbtn.on{background:var(--surface2);color:var(--text)}
 .app{max-width:560px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--line);padding:6px max(12px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
-.tabs>div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tabs>div{max-width:420px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;color:var(--muted);font-size:11px;font-weight:500;border-radius:12px;min-height:48px}
 .tabs button.on{color:var(--accent)}
 .tabs button .dot{width:6px;height:6px;border-radius:50%;background:var(--bad);position:absolute;margin:0 0 0 18px}
@@ -101,7 +101,8 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;ba
 .link{color:var(--accent);font-weight:600;font-size:14px;text-decoration:none}
 .backlink{display:inline-flex;align-items:center;gap:2px;color:var(--accent);font-weight:500;font-size:15px;margin-left:-6px;padding:4px 6px 4px 0}
 /* answer */
-.rec{padding:20px;display:flex;flex-direction:column;gap:14px;border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.rec{padding:20px;display:flex;flex-direction:column;gap:14px;border-color:color-mix(in srgb,var(--accent) 35%,var(--line));background:linear-gradient(180deg,var(--accent-soft) 0%,var(--surface) 46%)}
+.rec h1{font-size:30px}
 .rec-head{display:flex;align-items:center;gap:12px}
 .rec-icon{width:48px;height:48px;border-radius:14px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}
 .rec-icon svg{width:26px;height:26px}
@@ -122,14 +123,31 @@ details.how summary{cursor:pointer;list-style:none;color:var(--accent);font-weig
 details.how summary::-webkit-details-marker{display:none}
 details.how[open] summary{margin-bottom:8px}
 /* map */
-.mapwrap{position:relative;overflow:hidden;padding:0}
-.mapwrap svg{display:block;width:100%;height:auto}
-.mapwrap .water{fill:var(--water)}.mapwrap .land{fill:var(--land);stroke:var(--landline);stroke-width:.7}
-.mapwrap text{font-family:var(--font);font-size:5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;fill:var(--muted)}
-.mapwrap .spot{cursor:pointer;stroke:var(--surface);stroke-width:1}
-.mapwrap .spot.good{fill:var(--good)}.mapwrap .spot.warn{fill:var(--warn)}.mapwrap .spot.bad{fill:var(--bad)}
-.mapwrap .spot.sel{stroke:var(--accent);stroke-width:1.6}
-.mapwrap .me{fill:var(--accent);stroke:var(--surface);stroke-width:1}.mapwrap .me-ring{fill:var(--accent);opacity:.18}
+.mapframe{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);background:var(--surface2);height:min(52vh,440px)}
+.mapframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.mapframe.sm{height:200px}
+.mapframe .maptag{position:absolute;right:10px;top:10px;z-index:1;background:var(--surface);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;box-shadow:var(--shadow);display:flex;align-items:center;gap:6px;pointer-events:none}
+.chiprow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px;scroll-snap-type:x proximity}
+.chiprow::-webkit-scrollbar{display:none}
+.pchip{flex:none;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:500;white-space:nowrap;scroll-snap-align:start;min-height:40px}
+.pchip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.lv{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}.lv.good{background:var(--good)}.lv.warn{background:var(--warn)}.lv.bad{background:var(--bad)}
+.hero{background:linear-gradient(140deg,#2A6CF6 0%,#4F46E5 100%);color:#fff;border-radius:22px;padding:22px 18px 18px;display:flex;flex-direction:column;gap:16px;box-shadow:0 10px 30px rgba(42,108,246,.25)}
+.hero .sub{color:rgba(255,255,255,.85)}
+.hero .searchbox{border:0;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.hero .searchbox,.hero .searchbox input{color:#0E1A2B;background:#fff}.hero .searchbox .i{color:#7C879A}
+.hero .searchbox:focus-within{box-shadow:0 0 0 3px rgba(255,255,255,.45)}
+.livepill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:7;display:flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;box-shadow:0 8px 24px rgba(42,108,246,.35);white-space:nowrap}
+.livepill.over{background:var(--bad);color:#fff;box-shadow:0 8px 24px rgba(200,50,43,.35)}
+.livepill .pulse{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+details.more{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+details.more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:16px;font-weight:600}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary .i{color:var(--muted);transition:transform .2s}
+details.more[open]>summary .i{transform:rotate(90deg)}
+details.more .inner{display:flex;flex-direction:column;gap:12px;padding:0 16px 16px}
+details.more .inner .list{box-shadow:none}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text2)}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
 select.select{width:100%;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:16px}
@@ -164,9 +182,9 @@ select.select{width:100%;min-height:48px;padding:0 12px;border-radius:12px;borde
 <nav class="tabs" id="tabs" aria-label="Main"><div>
   <button data-go="where"><span class="i"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>Plan</button>
   <button data-go="map"><span class="i"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></span>Map</button>
-  <button data-go="timer"><span class="i"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span>Timer</button>
   <button data-go="history"><span class="i"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span>Trips</button>
 </div></nav>
+<button class="livepill" id="livePill" data-go="timer" hidden><span class="pulse"></span><span id="livePillText">Timer</span></button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -205,9 +223,6 @@ const $=s=>document.querySelector(s);
 function autoWhen(){const d=new Date(),h=d.getHours(),w=d.getDay();if(w===0||w===6)return "wknd";return h>=18||h<7?"wd_eve":"wd_day";}
 function money(v){return "$"+Math.round(v).toLocaleString("en-US");}
 function A(id){return AREAS.find(a=>a.id===id)||AREAS[0];}
-const EMBED=(()=>{try{return window.top===window&&!/claude\.ai|localhost:0$/.test(location.hostname);}catch(e){return false;}})();
-function embedUrl(a,q){return `https://www.google.com/maps?q=${encodeURIComponent((q||"parking garage")+" near "+a.name+" New York")}&z=15&output=embed`;}
-function gmap(a,h){return EMBED?`<div class="gm" style="height:${h||260}px"><iframe src="${embedUrl(a)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="Garages near ${a.name}"></iframe></div>`:"";}
 function mapsSearch(a){return `https://www.google.com/maps/search/parking+garage/@${a.lat},${a.lng},16z`;}
 function mapsDir(addr){return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr+", New York, NY")}&travelmode=driving`;}
 function spotUrl(a){return a.spot?`https://spothero.com/nyc/${a.spot}-parking`:"https://spothero.com/city/nyc-parking";}
@@ -280,12 +295,15 @@ function gFrom(a){return a.garages?Math.min(...a.garages.map(g=>g.p)):a.garage[2
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 let toastT=null;function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2200);}
 
-function go(v){view=v;render();window.scrollTo(0,0);}
+function go(v){if(v==="map")mapChipX=null;view=v;render();window.scrollTo(0,0);}
 function render(){$("#view").innerHTML=({where,trip:tripScreen,answer,timer,settings:settingsScreen,history,map})[view]();
-  const tabOf={where:"where",trip:"where",answer:"where",map:"map",timer:"timer",history:"history",settings:""}[view];
+  const tabOf={where:"where",trip:"where",answer:"where",map:"map",timer:"where",history:"history",settings:""}[view];
   document.querySelectorAll("#tabs button").forEach(b=>{b.classList.toggle("on",b.dataset.go===tabOf);b.setAttribute("aria-current",b.dataset.go===tabOf?"page":"false");});
   $("#settingsBtn").classList.toggle("on",view==="settings");
+  updatePill();
   wire();}
+function updatePill(){const p=$("#livePill");if(!live||view==="timer"){p.hidden=true;return;}p.hidden=false;const over=elapsed()/60>=Math.max(1,live.beMin);p.classList.toggle("over",over);$("#livePillText").textContent=`${over?"Time's up":"Searching"} · ${A(live.area).name} · ${fmtClock(elapsed())}`;}
+setInterval(()=>{if(live&&view!=="timer")updatePill();},1000);
 
 // ---------- Plan: where to ----------
 let nearby=null, me=null;
@@ -297,9 +315,8 @@ function where(){
   const last=store.get("lastResult",null);
   const locOK=store.get("locOK",false);
   return `<section class="screen">
-    <div><h1>Where are you headed?</h1><p class="sub">Circle, take a garage, or park farther out and walk. We'll pick for you.</p></div>
-    ${live?`<button class="item card" data-go="timer" style="border-color:var(--accent)"><span class="item-icon accent">${ic("timer")}</span><span class="item-main"><b>Timer running · ${A(live.area).name}</b><small>${fmtClock(elapsed())} so far · tap to return</small></span>${ic("chev","chev")}</button>`:""}
-    <label class="searchbox">${ic("search")}<input id="q" type="search" placeholder="Search neighborhoods" value="${esc(query)}" autocomplete="off" aria-label="Search neighborhoods"></label>
+    <div class="hero"><div><h1>Where are you headed?</h1><p class="sub">We'll tell you whether to circle, take a garage, or park farther out and walk.</p></div>
+    <label class="searchbox">${ic("search")}<input id="q" type="search" placeholder="Search neighborhoods" value="${esc(query)}" autocomplete="off" aria-label="Search neighborhoods"></label></div>
     ${!q?`<div class="list">
       ${nearby?`<button class="item" data-area="${nearby.id}"><span class="item-icon accent">${ic("nav")}</span><span class="item-main"><b>${nearby.name}</b><small>Near you</small></span>${ic("chev","chev")}</button>`
         :`<button class="item" id="locBtn"><span class="item-icon accent">${ic("nav")}</span><span class="item-main"><b>${locOK?"Use my location":"Allow location"}</b><small>Find the neighborhood you're in</small></span>${ic("chev","chev")}</button>`}
@@ -352,6 +369,7 @@ function answer(){
     if(best===circle) limit=m<1?`No spot right away? Head to a garage.`:`No spot in <b>${m} min</b>? Head to a garage.`;
     else if(best===pivot) limit=m<1?`Don't try the door. Park farther out.`:`Trying near the door first? Give it <b>${m} min</b>, then park farther out.`;
     else if(best===garage&&r.beMin>=1&&r.beMin<r.search) limit=`Trying the street anyway? Stop after <b>${Math.round(r.beMin)} min</b>.`;
+    else if(best===garage) limit=`Want to try the street anyway? The timer tells you when to stop.`;
   }
   const asp=a.asp&&trip.when==="wd_day"&&!r.delivery;
   store.set("lastResult",{trip:{...trip},bestName:head,t:Date.now()});
@@ -362,6 +380,10 @@ function answer(){
       <span class="price"><b>${money(o.cost)}</b><small>total</small></span></div>`;}).join("");
   const glist=a.garages?`<div class="list">${a.garages.map(g=>`<a class="item" href="${mapsDir(g.addr)}" target="_blank" rel="noopener"><span class="item-icon">${ic("garage")}</span><span class="item-main"><b>${g.addr}</b><small>${esc(g.n)}</small></span><span class="badge plain">${money(g.p)}</span></a>`).join("")}</div>`:"";
   const startLabel=best===garage?"Try the street anyway":"Start search timer";
+  const garageBest=best===garage&&!r.delivery;
+  const mapQ=garageBest?`parking garage near ${a.name}, New York, NY`:`${a.name}, New York, NY`;
+  const garages=a.garages?`<div class="section"><div class="row-between"><h3>Garages nearby</h3><a class="link" href="${spotUrl(a)}" target="_blank" rel="noopener">Book on SpotHero</a></div>${glist}<p class="fine">${a.src}. Prices are "from" rates.</p></div>`
+      :`<div class="section"><h3>Garages nearby</h3><a class="btn secondary" href="${mapsSearch(a)}" target="_blank" rel="noopener">${ic("ext")}Find garages in Google Maps</a><p class="fine">Garage prices here are estimates.</p></div>`;
   return `<section class="screen">
     <div class="row-between"><button class="backlink" data-go="trip">${ic("back","sm")}Edit trip</button><button class="iconbtn" id="shareBtn" aria-label="Share">${ic("share")}</button></div>
     <p class="fine" style="margin-top:-8px">${a.name} · ${DUR_LABEL[trip.dur]} · ${trip.mins===0?"arriving now":"in "+trip.mins+" min"}</p>
@@ -369,17 +391,18 @@ function answer(){
       <div class="rec-head"><span class="rec-icon">${ic(OPT_ICON[best.id],"lg")}</span><div><span class="badge good">${ic("check","sm")}Recommended</span><h1 style="margin-top:6px">${head}</h1></div></div>
       <p class="why">${text}</p>
       <div class="stats"><div class="stat"><small>Time</small><b>${Math.round(best.time)} min</b></div><div class="stat"><small>You pay</small><b>${money(best.outlay)}</b></div><div class="stat"><small>Walk</small><b>${best.walk} min</b></div></div>
-      ${limit?`<div class="callout">${ic("clock")}<p class="limit">${limit}</p></div>`:""}
+      ${limit?`<div class="callout">${ic("clock")}<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><p class="limit">${limit}</p>${garageBest?`<button class="link" id="startLive">Start a street timer</button>`:""}</div></div>`:""}
     </div>
-    ${asp?`<div class="banner">${ic("warn")}<p>Street cleaning runs on weekday mornings here. Check the sign before you leave the car.</p></div>`:""}
-    ${best===garage&&!r.delivery?`<a class="btn primary" href="${mapsSearch(a)}" target="_blank" rel="noopener">${ic("nav")}Navigate to a garage</a><button class="btn secondary" id="startLive">${startLabel}</button>`
+    ${garageBest?`<a class="btn primary" href="${mapsSearch(a)}" target="_blank" rel="noopener">${ic("nav")}Navigate to a garage</a>`
       :`<button class="btn primary" id="startLive">${ic("timer")}${startLabel}</button>`}
-    <div class="section"><h3>Compare options</h3><div class="list">${opts}</div>
-      <details class="how"><summary>How we decide</summary><p class="fine">Total cost = what you pay + your time at ${money(r.vot)}/hr + the chance of a ticket (${money(FINE)} meter, ${money(FINE_DP)} double-parking) + a penalty for being late. Lowest total wins. ${r.learned?`Search time blends in your ${r.learned} logged trip${r.learned>1?"s":""} here.`:"Search times are estimates from published averages and interviews, and improve as you use the timer."}</p></details>
-    </div>
-    ${best===garage&&EMBED&&!r.delivery?`<div class="gmap" style="height:220px"><iframe src="${embedUrl(a)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Garages near ${a.name}"></iframe></div>`:""}
-    ${a.garages?`<div class="section"><div class="row-between"><h3>Garages nearby</h3><a class="link" href="${spotUrl(a)}" target="_blank" rel="noopener">Book on SpotHero</a></div>${glist}<p class="fine">${a.src}. Prices are "from" rates.</p></div>`
-      :`<div class="section"><h3>Garages nearby</h3><a class="btn secondary" href="${mapsSearch(a)}" target="_blank" rel="noopener">${ic("ext")}Find garages in Google Maps</a><p class="fine">Garage prices here are estimates.</p></div>`}
+    ${asp?`<div class="banner">${ic("warn")}<p>Street cleaning runs on weekday mornings here. Check the sign before you leave the car.</p></div>`:""}
+    <div class="mapframe sm"><span class="maptag">${ic(garageBest?"garage":"loc","sm")}${garageBest?"Garages":a.name}</span><iframe src="${gEmbed(mapQ,15)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="Google map of ${a.name}"></iframe></div>
+    ${garageBest?garages:""}
+    <details class="more how"><summary>See all options${ic("chev")}</summary><div class="inner">
+      <div class="list">${opts}</div>
+      <p class="fine">Total cost = what you pay + your time at ${money(r.vot)}/hr + the chance of a ticket (${money(FINE)} meter, ${money(FINE_DP)} double-parking) + a penalty for being late. Lowest total wins. ${r.learned?`Search time blends in your ${r.learned} logged trip${r.learned>1?"s":""} here.`:"Search times are estimates and improve as you use the timer."}</p>
+      ${garageBest?"":garages}
+    </div></details>
   </section>`;
 }
 
@@ -429,34 +452,22 @@ function settingsScreen(){const obs=store.get("obs",[]);
   <p class="fine">Park or Pivot is a prototype from NYU SPS Schack Institute of Real Estate. Search times are estimates; garage prices are SpotHero "from" rates (Dec 2026) where listed. The app never plays sound.</p>
   </section>`;}
 
-// ---------- Map ----------
-const PX=lng=>(lng+74.07)*0.76*900, PY=lat=>(40.90-lat)*900;
-const LAND={manhattan:[[40.877,-73.922],[40.868,-73.910],[40.835,-73.934],[40.800,-73.928],[40.775,-73.942],[40.740,-73.971],[40.710,-73.976],[40.700,-74.012],[40.706,-74.019],[40.740,-74.010],[40.770,-73.995],[40.800,-73.973],[40.830,-73.953],[40.855,-73.930]],
- bkqn:[[40.790,-73.935],[40.760,-73.905],[40.790,-73.850],[40.800,-73.800],[40.760,-73.760],[40.700,-73.760],[40.640,-73.780],[40.580,-73.830],[40.570,-73.940],[40.600,-74.020],[40.650,-74.030],[40.700,-74.000],[40.720,-73.970],[40.740,-73.955],[40.760,-73.940]],
- bronx:[[40.877,-73.922],[40.900,-73.900],[40.910,-73.850],[40.870,-73.790],[40.800,-73.790],[40.800,-73.870],[40.830,-73.930]],
- si:[[40.650,-74.080],[40.640,-74.050],[40.600,-74.060],[40.560,-74.120],[40.520,-74.200],[40.560,-74.250],[40.620,-74.200],[40.650,-74.120]],
- nj:[[40.930,-74.260],[40.930,-74.030],[40.700,-74.030],[40.650,-74.080],[40.620,-74.200],[40.560,-74.260]]};
-let mapSel=null;
+// ---------- Map: Google Maps, centered on the neighborhood you pick ----------
+function gEmbed(q,z){return `https://www.google.com/maps?q=${encodeURIComponent(q)}&z=${z||15}&output=embed`;}
+let mapSel=null, mapChipX=null;
 function map(){
   const now=autoWhen();
-  const poly=pts=>pts.map(([la,lo])=>`${PX(lo).toFixed(1)},${PY(la).toFixed(1)}`).join(" ");
-  const sel=mapSel?A(mapSel):null;
-  const dots=AREAS.map(a=>{const t=a.search[now],[,cls]=level(t);const r=2.2+Math.min(2.6,t/10);return `<circle class="spot ${cls} ${sel&&sel.id===a.id?"sel":""}" cx="${PX(a.lng).toFixed(1)}" cy="${PY(a.lat).toFixed(1)}" r="${(sel&&sel.id===a.id?r+1.2:r).toFixed(1)}" data-pick="${a.id}" tabindex="0" role="button" aria-label="${a.name}, about ${t} minutes to park"><title>${a.name}: about ${t} min</title></circle>`;}).join("");
+  const sel=mapSel?A(mapSel):trip.area?A(trip.area):null;
+  const q=sel?`parking garage near ${sel.name}, New York, NY`:me?`parking garage near ${me.lat.toFixed(5)},${me.lng.toFixed(5)}`:"parking garage, Midtown Manhattan, New York, NY";
   const [lv,cls]=sel?level(sel.search[now]):[];
   return `<section class="screen">
-    <div><h1>Parking right now</h1><p class="sub">How long it takes to find a street spot, by neighborhood.</p></div>
-    <div class="card mapwrap"><svg viewBox="0 0 185 250" role="img" aria-label="Map of New York neighborhoods colored by how hard parking is">
-      <rect class="water" x="0" y="0" width="185" height="250"/>
-      <polygon class="land" points="${poly(LAND.nj)}"/><polygon class="land" points="${poly(LAND.bronx)}"/><polygon class="land" points="${poly(LAND.bkqn)}"/><polygon class="land" points="${poly(LAND.si)}"/><polygon class="land" points="${poly(LAND.manhattan)}"/>
-      <text x="${PX(-73.90)}" y="${PY(40.885)}">Bronx</text><text x="${PX(-73.87)}" y="${PY(40.72)}">Queens</text><text x="${PX(-73.97)}" y="${PY(40.645)}">Brooklyn</text><text x="${PX(-74.06)}" y="${PY(40.78)}">New Jersey</text>
-      ${me?`<circle class="me-ring" cx="${PX(me.lng).toFixed(1)}" cy="${PY(me.lat).toFixed(1)}" r="6"/><circle class="me" cx="${PX(me.lng).toFixed(1)}" cy="${PY(me.lat).toFixed(1)}" r="2"/>`:""}
-      ${dots}
-    </svg></div>
-    <div class="legend"><span><i style="background:var(--good)"></i>Easy, under 10 min</span><span><i style="background:var(--warn)"></i>Moderate</span><span><i style="background:var(--bad)"></i>Hard, 18 min +</span></div>
-    ${sel?`<div class="card pad" style="display:flex;flex-direction:column;gap:12px"><div class="row-between"><h2>${sel.name}</h2><span class="badge ${cls}">${lv}</span></div><p class="hint">About ${sel.search[now]} min to park now · Garage from ${money(gFrom(sel))}</p><button class="btn primary" data-area="${sel.id}">Plan a trip here</button></div>`
-      :`<p class="hint">Tap a dot, or pick a neighborhood below.</p>`}
-    <select class="select" id="mapSel" aria-label="Choose a neighborhood"><option value="">Choose a neighborhood</option>${AREAS.map(a=>`<option value="${a.id}" ${sel&&sel.id===a.id?"selected":""}>${a.name}</option>`).join("")}</select>
-    ${!me?`<button class="btn secondary" id="mapLoc">${ic("nav")}Show where I am</button>`:""}
+    <div><h1>Map</h1><p class="sub">Garages around where you're going. Dot color shows how hard street parking is right now.</p></div>
+    <div class="chiprow" id="chiprow" aria-label="Neighborhoods">${AREAS.map(a=>`<button class="pchip ${sel&&sel.id===a.id?"on":""}" data-pick="${a.id}" aria-pressed="${!!(sel&&sel.id===a.id)}"><span class="lv ${level(a.search[now])[1]}"></span>${a.name}</button>`).join("")}</div>
+    <div class="mapframe"><iframe src="${gEmbed(q,sel?15:me?15:13)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="Google map of parking${sel?" near "+sel.name:""}"></iframe></div>
+    ${sel?`<div class="card pad" style="display:flex;flex-direction:column;gap:12px"><div class="row-between"><h2>${sel.name}</h2><span class="badge ${cls}">${lv}</span></div><p class="hint">About ${sel.search[now]} min to find street parking now · Garage from ${money(gFrom(sel))}</p>
+      <div class="btn-row"><a class="btn secondary" href="${mapsSearch(sel)}" target="_blank" rel="noopener">${ic("ext")}Google Maps</a><button class="btn primary" data-area="${sel.id}">Plan trip</button></div></div>`
+      :`<button class="btn secondary" id="mapLoc">${ic("nav")}Show parking near me</button>`}
+    <div class="legend"><span><span class="lv good"></span> Easy, under 10 min</span><span><span class="lv warn"></span> Moderate</span><span><span class="lv bad"></span> Hard, 18 min +</span></div>
   </section>`;
 }
 
@@ -476,10 +487,12 @@ function wire(){
     $("#goBtn").onclick=()=>go("answer");
   }
   if(view==="map"){
-    document.querySelectorAll("[data-pick]").forEach(d=>{d.onclick=()=>{mapSel=d.dataset.pick;render();};d.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();d.onclick();}};});
-    $("#mapSel").onchange=e=>{if(e.target.value){mapSel=e.target.value;render();}};
+    const row=$("#chiprow"),center=()=>{const on=$(".pchip.on");if(on)row.scrollLeft=on.offsetLeft-row.offsetLeft-(row.clientWidth-on.offsetWidth)/2;};
+    document.querySelectorAll("[data-pick]").forEach(d=>d.onclick=()=>{const x=row.scrollLeft;mapSel=d.dataset.pick;render();$("#chiprow").scrollLeft=x;});
+    if(mapChipX==null)center();else row.scrollLeft=mapChipX;
+    row.onscroll=()=>{mapChipX=row.scrollLeft;};
     document.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>pickArea(b.dataset.area));
-    const ml=$("#mapLoc"); if(ml) ml.onclick=()=>{if(!navigator.geolocation){toast("Location isn't available on this device.");return;}navigator.geolocation.getCurrentPosition(pos=>{me={lat:pos.coords.latitude,lng:pos.coords.longitude};store.set("locOK",true);render();},()=>toast("Location is off for this app."),{timeout:8000});};
+    const ml=$("#mapLoc"); if(ml) ml.onclick=()=>{if(!navigator.geolocation){toast("Location isn't available on this device.");return;}navigator.geolocation.getCurrentPosition(pos=>{me={lat:pos.coords.latitude,lng:pos.coords.longitude};store.set("locOK",true);let best=null,bd=1e9;AREAS.forEach(a=>{const d=Math.hypot((a.lat-me.lat)*111,(a.lng-me.lng)*85);if(d<bd){bd=d;best=a;}});if(bd<=40)mapSel=best.id;else toast("You're outside New York. Showing parking near you.");render();},()=>toast("Location is off for this app."),{timeout:8000});};
   }
   if(view==="answer"){
     const sl=$("#startLive"); if(sl) sl.onclick=startLive;

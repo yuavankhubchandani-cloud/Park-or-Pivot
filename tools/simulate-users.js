@@ -76,8 +76,11 @@ const server=http.createServer((req,res)=>{
       await p.click('[data-repeat]');await expectView('trip','Last trip');
     } else if(how<.45){ // map tab
       await p.click('#tabs [data-go=map]');await p.waitForTimeout(80);await check('map');
-      if(Math.random()<.5)await p.selectOption('#mapSel',rnd(AREAS));else await p.dispatchEvent(`[data-pick="${rnd(AREAS)}"]`,'click');
+      const pick=rnd(AREAS);await p.click(`[data-pick="${pick}"]`);
       await p.waitForTimeout(60);await check('map-selected');
+      const m=await p.evaluate(()=>[document.querySelector('.mapframe iframe').src,document.querySelector('.pchip.on')?.dataset.pick]);
+      if(!/google\.com\/maps/.test(m[0]))note(u,'logic',`map is not Google Maps: ${m[0].slice(0,60)}`);
+      if(m[1]!==pick)note(u,'ux',`tapped ${pick} chip but ${m[1]} is highlighted`);
       const go=await p.$('.screen [data-area]');if(!go)note(u,'ux','picked on map, no button to continue');else{await go.click();await expectView('trip','map continue');}
     } else if(how<.65){ // search
       const id=rnd(AREAS);const name=await p.evaluate(id=>AREAS.find(a=>a.id===id).name,id);
@@ -154,9 +157,9 @@ const server=http.createServer((req,res)=>{
          const m=await p.$eval('#liveMsg',e=>e.textContent);if(!/Time's up/.test(m))note(u,'logic',`past the limit but timer says "${m}"`);else stats.timesUp++;
          const walkIn=r.best==='pivot'&&!r.delivery;if(walkIn!==/farther out/.test(m))note(u,'ux',`timer fallback "${m}" doesn't match the ${r.best} answer`);
        }
-       if(Math.random()<.3){await p.click('#tabs [data-go=where]');await p.waitForTimeout(60);await check('where-live');
-         if(!await p.$('.screen [data-go=timer]'))note(u,'ux','timer running but Home has no way back to it');
-         await p.click('#tabs [data-go=timer]');await expectView('timer','back to timer');}
+       if(Math.random()<.3){await p.click(`#tabs [data-go=${rnd(['where','map','history'])}]`);await p.waitForTimeout(60);await check('elsewhere-live');
+         if(!await p.isVisible('#livePill'))note(u,'ux','timer running but no pill to get back to it');
+         else{await p.click('#livePill');await expectView('timer','back to timer via pill');}}
        if(Math.random()<.2){await p.reload({waitUntil:'domcontentloaded'});await p.waitForTimeout(150);await expectView('timer','reload during timer');}
        const end=rnd(['found','found','garage','cancel']);
        const before=(await p.evaluate(()=>JSON.parse(localStorage.getItem('pop_history')||'[]'))).length;

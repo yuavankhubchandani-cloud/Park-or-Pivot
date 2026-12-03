@@ -10,7 +10,7 @@ Open `index.html` in a browser, or visit the GitHub Pages link for this repo. Lo
 
 ## Using it
 
-Pick a neighborhood (search, the list, your location or the map), say how long you're staying and when you need to be there, and it shows one recommendation with the time, what you pay and the walk, plus a side-by-side comparison of all three options and nearby garages. Start the search timer when you begin looking: it tells you when to stop, and logging "Found a spot" teaches it your real search times. The app follows your device's light or dark setting and never plays sound (time's up is a vibration and a silent notification).
+Pick a neighborhood (search, the list, your location or the Map tab, which is Google Maps centered on garages near where you're going), say how long you're staying and when you need to be there, and it shows one recommendation with the time, what you pay and the walk, a Google map, and nearby garages; "See all options" has the side-by-side comparison. Start the search timer when you begin looking: it tells you when to stop, and logging "Found a spot" teaches it your real search times. The app follows your device's light or dark setting and never plays sound (time's up is a vibration and a silent notification).
 
 ## How it decides
 
