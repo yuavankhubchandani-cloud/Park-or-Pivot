@@ -6,13 +6,17 @@
 <meta name="theme-color" content="#FAFAF8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0E0E0D" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Park or Pivot">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Circle, take a garage, or park farther out and walk? One answer for parking in New York.">
 <title>Park or Pivot</title>
 <script>try{const t=JSON.parse(localStorage.getItem("pop_theme")||"null");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&display=swap">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111111'/%3E%3Cpath d='M12 24V8h6a5 5 0 0 1 0 10h-6' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/favicon-64.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" href="assets/favicon-dark-64.png" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 /* Park or Pivot. Minimal monochrome; follows the device's light or dark setting. Headings in Cormorant Garamond. No audio. */
 :root{
@@ -236,11 +240,13 @@ h3{font-size:11px;font-weight:500;letter-spacing:.18em;color:var(--muted)}
 .toast{border-radius:var(--r)}
 .empty .i{background:none}
 .i svg{stroke-width:1.6}
+.logo-mark{display:block;flex:none;width:30px;height:35px;background:var(--text);-webkit-mask:url(assets/logo-mark.png) center/contain no-repeat;mask:url(assets/logo-mark.png) center/contain no-repeat}
+.brand{gap:12px}
 </style>
 </head>
 <body>
 <header class="bar"><div>
-  <div class="brand"><div><b class="wordmark">Park or Pivot</b><small>New York City</small></div></div>
+  <div class="brand"><span class="logo-mark" role="img" aria-label="Park or Pivot logo"></span><div><b class="wordmark">Park or Pivot</b><small>New York City</small></div></div>
   <div style="display:flex;gap:4px"><button class="iconbtn" id="themeBtn" aria-label="Switch to night mode"><span class="i"></span></button>
   <button class="iconbtn" id="settingsBtn" aria-label="Settings"><span class="i"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span></button></div>
 </div></header>
