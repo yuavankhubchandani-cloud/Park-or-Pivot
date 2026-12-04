@@ -1,0 +1,378 @@
+{
+ "50 E 28th St": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.984563,
+      40.743275
+     ]
+    },
+    "properties": {
+     "name": "50 EAST 28 STREET",
+     "label": "50 EAST 28 STREET, New York, NY, USA",
+     "borough": "Manhattan",
+     "postalcode": "10016"
+    }
+   }
+  ]
+ },
+ "350 5th Ave": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.985656,
+      40.748441
+     ]
+    },
+    "properties": {
+     "name": "350 5 AVENUE",
+     "label": "350 5 AVENUE, New York, NY, USA",
+     "borough": "Manhattan",
+     "postalcode": "10118"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.984456,
+      40.672191
+     ]
+    },
+    "properties": {
+     "name": "350 5 AVENUE",
+     "label": "350 5 AVENUE, Brooklyn, NY, USA",
+     "borough": "Brooklyn",
+     "postalcode": "11215"
+    }
+   }
+  ]
+ },
+ "1 Centre St": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.98672,
+      40.693227
+     ]
+    },
+    "properties": {
+     "name": "1 METROTECH CENTER",
+     "label": "1 METROTECH CENTER, Brooklyn, NY, USA",
+     "borough": "Brooklyn",
+     "postalcode": "11201"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.969944,
+      40.758415
+     ]
+    },
+    "properties": {
+     "name": "1 CITICORP CENTER",
+     "label": "1 CITICORP CENTER, New York, NY, USA",
+     "borough": "Manhattan",
+     "postalcode": "10022"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -74.003463,
+      40.713036
+     ]
+    },
+    "properties": {
+     "name": "1 CENTER STREET",
+     "label": "1 CENTER STREET, New York, NY, USA",
+     "borough": "Manhattan",
+     "postalcode": "10007"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.824305,
+      40.790941
+     ]
+    },
+    "properties": {
+     "name": "1 CENTRE DRIVE",
+     "label": "1 CENTRE DRIVE, Whitestone, NY, USA",
+     "borough": "Queens",
+     "postalcode": "11357"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.78915,
+      40.84379
+     ]
+    },
+    "properties": {
+     "name": "1 CENTRE STREET",
+     "label": "1 CENTRE STREET, Bronx, NY, USA",
+     "borough": "Bronx",
+     "postalcode": "10464"
+    }
+   }
+  ]
+ },
+ "123 Bedford Ave": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.912654,
+      40.559937
+     ]
+    },
+    "properties": {
+     "name": "123 BEDFORD AVENUE",
+     "label": "123 BEDFORD AVENUE, Rockaway Point, NY, USA",
+     "borough": "Queens",
+     "postalcode": "11697"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.955616,
+      40.719532
+     ]
+    },
+    "properties": {
+     "name": "123 BEDFORD AVENUE",
+     "label": "123 BEDFORD AVENUE, Brooklyn, NY, USA",
+     "borough": "Brooklyn",
+     "postalcode": "11211"
+    }
+   }
+  ]
+ },
+ "40-01 Queens Blvd": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.923896,
+      40.744189
+     ]
+    },
+    "properties": {
+     "name": "40-01 QUEENS BOULEVARD",
+     "label": "40-01 QUEENS BOULEVARD, Sunnyside, NY, USA",
+     "borough": "Queens",
+     "postalcode": "11104"
+    }
+   }
+  ]
+ },
+ "2 Bay St": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.912489,
+      40.564488
+     ]
+    },
+    "properties": {
+     "name": "2 BAYSIDE",
+     "label": "2 BAYSIDE, Rockaway Point, NY, USA",
+     "borough": "Queens",
+     "postalcode": "11697"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.780342,
+      40.778459
+     ]
+    },
+    "properties": {
+     "name": "2 BAYCLUB DRIVE",
+     "label": "2 BAYCLUB DRIVE, North Bayside, NY, USA",
+     "borough": "Queens",
+     "postalcode": "11360"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -74.072853,
+      40.644346
+     ]
+    },
+    "properties": {
+     "name": "2 BAY STREET",
+     "label": "2 BAY STREET, Staten Island, NY, USA",
+     "borough": "Staten Island",
+     "postalcode": "10301"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.952064,
+      40.718694
+     ]
+    },
+    "properties": {
+     "name": "2 BAYARD STREET",
+     "label": "2 BAYARD STREET, Brooklyn, NY, USA",
+     "borough": "Brooklyn",
+     "postalcode": "11211"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -74.035798,
+      40.63858
+     ]
+    },
+    "properties": {
+     "name": "2 BAYRIDGE AVENUE",
+     "label": "2 BAYRIDGE AVENUE, Brooklyn, NY, USA",
+     "borough": "Brooklyn",
+     "postalcode": "11220"
+    }
+   }
+  ]
+ },
+ "135 Smith St": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.989962,
+      40.68712
+     ]
+    },
+    "properties": {
+     "name": "135 SMITH STREET",
+     "label": "135 SMITH STREET, Brooklyn, NY, USA",
+     "borough": "Brooklyn",
+     "postalcode": "11201"
+    }
+   }
+  ]
+ },
+ "2500 Grand Concourse": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.896371,
+      40.862705
+     ]
+    },
+    "properties": {
+     "name": "2500 GD CONCOURSE",
+     "label": "2500 GD CONCOURSE, Bronx, NY, USA",
+     "borough": "Bronx",
+     "postalcode": "10458"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.896371,
+      40.862705
+     ]
+    },
+    "properties": {
+     "name": "2500 GRAND CONCOURSE",
+     "label": "2500 GRAND CONCOURSE, Bronx, NY, USA",
+     "borough": "Bronx",
+     "postalcode": "10458"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.896371,
+      40.862705
+     ]
+    },
+    "properties": {
+     "name": "2500 GR CONCOURSE",
+     "label": "2500 GR CONCOURSE, Bronx, NY, USA",
+     "borough": "Bronx",
+     "postalcode": "10458"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.896371,
+      40.862705
+     ]
+    },
+    "properties": {
+     "name": "2500 THE GRAND CONCOURSE",
+     "label": "2500 THE GRAND CONCOURSE, Bronx, NY, USA",
+     "borough": "Bronx",
+     "postalcode": "10458"
+    }
+   }
+  ]
+ }
+}

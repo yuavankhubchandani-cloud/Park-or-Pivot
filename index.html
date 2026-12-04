@@ -242,6 +242,8 @@ h3{font-size:11px;font-weight:500;letter-spacing:.18em;color:var(--muted)}
 .i svg{stroke-width:1.6}
 .logo-mark{display:block;flex:none;width:30px;height:35px;background:var(--text);-webkit-mask:url(assets/logo-mark.png) center/contain no-repeat;mask:url(assets/logo-mark.png) center/contain no-repeat}
 .brand{gap:12px}
+.plan-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.plan-slot:empty::before{content:"Checking street signs\2026";font-size:14px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -377,6 +379,29 @@ function render(){$("#view").innerHTML=({where,trip:tripScreen,answer,timer,sett
 function updatePill(){const p=$("#livePill");if(!live||view==="timer"){p.hidden=true;return;}p.hidden=false;const over=elapsed()/60>=Math.max(1,live.beMin);p.classList.toggle("over",over);$("#livePillText").textContent=`${over?"Time's up":"Searching"} · ${A(live.area).name} · ${fmtClock(elapsed())}`;}
 setInterval(()=>{if(live&&view!=="timer")updatePill();},1000);
 
+// ---------- Destination ----------
+function dest(){return trip.dest&&typeof trip.dest.lat==="number"?trip.dest:null;}
+function placeOf(){const a=A(trip.area),d=dest();return d?{lat:d.lat,lng:d.lng,label:d.label,short:d.short}:{lat:a.lat,lng:a.lng,label:a.name,short:a.name};}
+function nearestArea(lat,lng){let best=AREAS[0],bd=1e9;AREAS.forEach(a=>{const d=Math.hypot((a.lat-lat)*111,(a.lng-lng)*85);if(d<bd){bd=d;best=a;}});return [best,bd];}
+const ADDR_WORD={WEST:"W",EAST:"E",NORTH:"N",SOUTH:"S",STREET:"St",AVENUE:"Ave",PLACE:"Pl",BOULEVARD:"Blvd",ROAD:"Rd",DRIVE:"Dr",PARKWAY:"Pkwy",LANE:"Ln",SQUARE:"Sq",TERRACE:"Ter",COURT:"Ct",PLAZA:"Plaza",BROADWAY:"Broadway",GD:"Grand"};
+function ordinal(n){const v=n%100;return n+(v>=11&&v<=13?"th":["th","st","nd","rd"][n%10]||"th");}
+function prettyAddr(s){return String(s||"").trim().split(/\s+/).map((w,i)=>ADDR_WORD[w]||(i>0&&/^\d+$/.test(w)?ordinal(+w):/^[\d-]+$/.test(w)?w:w.charAt(0)+w.slice(1).toLowerCase())).join(" ");}
+// Address search: New York City's free GeoSearch service (NYC Planning), no key needed.
+let addrState={q:"",html:"",feats:[]},addrSeq=0,addrTimer=null;
+function addrLooksLike(q){return q.length>=4&&/\d/.test(q);}
+function wireAddr(){document.querySelectorAll("[data-addr]").forEach(b=>b.onclick=()=>{const f=addrState.feats[+b.dataset.addr],[lng,lat]=f.geometry.coordinates,pr=f.properties;
+  const short=prettyAddr(pr.name||pr.label);const [ar]=nearestArea(lat,lng);pickArea(ar.id,{label:`${short}, ${pr.borough||"New York"}`,short,lat,lng});});}
+function searchAddress(q){q=q.trim();const el=$("#addrResults");if(!el)return;
+  if(!addrLooksLike(q)){addrState={q:"",html:"",feats:[]};el.innerHTML="";return;}
+  if(addrState.q===q)return;
+  const seq=++addrSeq;clearTimeout(addrTimer);
+  addrTimer=setTimeout(()=>{fetch(`https://geosearch.planninglabs.nyc/v2/autocomplete?text=${encodeURIComponent(q)}`).then(r=>r.ok?r.json():null).then(d=>{
+      if(seq!==addrSeq)return;const feats=(d&&d.features||[]).filter(f=>f.geometry&&f.geometry.coordinates).slice(0,5);
+      const html=feats.length?`<div class="section"><h3>Addresses</h3><div class="list">${feats.map((f,i)=>{const pr=f.properties||{};return `<button class="item" data-addr="${i}"><span class="item-icon">${ic("loc")}</span><span class="item-main"><b>${esc(prettyAddr(pr.name||pr.label))}</b><small>${esc([pr.borough,pr.postalcode].filter(Boolean).join(" "))}</small></span>${ic("chev","chev")}</button>`;}).join("")}</div></div>`
+        :`<p class="fine">No New York City address matches "${esc(q)}". Try the house number and street, like "50 E 28th St".</p>`;
+      addrState={q,html,feats};const el=$("#addrResults");if(el&&view==="where"&&query.trim()===q){el.innerHTML=html;wireAddr();}})
+    .catch(()=>{if(seq===addrSeq&&$("#addrResults"))$("#addrResults").innerHTML=`<p class="fine">Address search isn't available right now. Pick a neighborhood below.</p>`;});},250);}
+
 // ---------- Plan: where to ----------
 let nearby=null, me=null;
 function areaRow(a,extra){const now=autoWhen(),s=a.search[now],[lv,cls]=level(s);
@@ -387,27 +412,28 @@ function where(){
   const last=store.get("lastResult",null);
   const locOK=store.get("locOK",false);
   return `<section class="screen">
-    <div class="hero"><div><h1>Where are you headed?</h1><p class="sub">We'll tell you whether to circle, take a garage, or park farther out and walk.</p></div>
-    <label class="searchbox">${ic("search")}<input id="q" type="search" placeholder="Search neighborhoods" value="${esc(query)}" autocomplete="off" aria-label="Search neighborhoods"></label></div>
+    <div class="hero"><div><h1>Where are you headed?</h1><p class="sub">Parked on time, for the least money. We send you to the best blocks, give you a time limit, and keep a garage ready if the street doesn't work out.</p></div>
+    <label class="searchbox">${ic("search")}<input id="q" type="search" placeholder="Address or neighborhood" value="${esc(query)}" autocomplete="off" aria-label="Search an address or neighborhood"></label></div>
     ${!q?`<div class="list">
       ${nearby?`<button class="item" data-area="${nearby.id}"><span class="item-icon accent">${ic("nav")}</span><span class="item-main"><b>${nearby.name}</b><small>Near you</small></span>${ic("chev","chev")}</button>`
-        :`<button class="item" id="locBtn"><span class="item-icon accent">${ic("nav")}</span><span class="item-main"><b>${locOK?"Use my location":"Allow location"}</b><small>Find the neighborhood you're in</small></span>${ic("chev","chev")}</button>`}
-      ${last?`<button class="item" data-area="${last.trip.area}" data-repeat="1"><span class="item-icon">${ic("recent")}</span><span class="item-main"><b>${A(last.trip.area).name}</b><small>Last trip · ${DUR_LABEL[last.trip.dur]||""}</small></span>${ic("chev","chev")}</button>`:""}
+        :`<button class="item" id="locBtn"><span class="item-icon accent">${ic("nav")}</span><span class="item-main"><b>${locOK?"Use my location":"Allow location"}</b><small>Plan from where you are now</small></span>${ic("chev","chev")}</button>`}
+      ${last?`<button class="item" data-area="${last.trip.area}" data-repeat="1"><span class="item-icon">${ic("recent")}</span><span class="item-main"><b>${esc((last.trip.dest&&last.trip.dest.short)||A(last.trip.area).name)}</b><small>Last trip · ${DUR_LABEL[last.trip.dur]||""}</small></span>${ic("chev","chev")}</button>`:""}
     </div>
     <p class="hint" id="locMsg" hidden></p>`:`<p class="hint" id="locMsg" hidden></p>`}
-    <div class="section"><div class="row-between"><h3>${q?`Results`:`Neighborhoods`}</h3><span class="fine">${list.length} of ${AREAS.length}</span></div>
-      ${list.length?`<div class="list">${list.map(a=>areaRow(a)).join("")}</div>`:`<div class="card empty">${ic("search","lg")}<b>No neighborhood matches "${esc(query)}"</b><span class="fine">Try a shorter name, like "Village" or "Park".</span></div>`}
-    </div>
+    <div id="addrResults">${addrState.q&&addrState.q===query.trim()?addrState.html:""}</div>
+    ${q&&!list.length&&addrLooksLike(q)?"":`<div class="section"><div class="row-between"><h3>${q?`Neighborhoods`:`Or pick a neighborhood`}</h3><span class="fine">${list.length} of ${AREAS.length}</span></div>
+      ${list.length?`<div class="list">${list.map(a=>areaRow(a)).join("")}</div>`:`<div class="card empty">${ic("search","lg")}<b>No neighborhood matches "${esc(query)}"</b><span class="fine">Type an address like "50 E 28th St", or a name like "Village".</span></div>`}
+    </div>`}
   </section>`;
 }
 
 // ---------- Plan: trip details ----------
 function tripScreen(){const a=A(trip.area),s=a.search[autoWhen()],[lv,cls]=level(s);
   return `<section class="screen">
-    <button class="backlink" data-go="where">${ic("back","sm")}Neighborhoods</button>
+    <button class="backlink" data-go="where">${ic("back","sm")}Change destination</button>
     <div class="card pad" style="display:flex;flex-direction:column;gap:6px">
-      <div class="row-between"><h2>${a.name}</h2><span class="badge ${cls}">${lv}</span></div>
-      <p class="hint">About ${s} min to find street parking right now. Meters $${a.meter.toFixed(2)}/hr, garages from ${money(gFrom(a))}.</p>
+      <div class="row-between"><h2>${esc(placeOf().short)}</h2><span class="badge ${cls}">${lv}</span></div>
+      <p class="hint">${dest()?(nearestArea(dest().lat,dest().lng)[1]>2?`Estimates come from ${a.name}, the nearest neighborhood we cover. `:`In ${a.name}. `):""}About ${s} min to find street parking right now. Meters $${a.meter.toFixed(2)}/hr, garages from ${money(gFrom(a))}.</p>
     </div>
     <div class="card pad" style="display:flex;flex-direction:column;gap:20px">
       <div class="field"><span class="label">How long are you staying?</span>
@@ -416,24 +442,28 @@ function tripScreen(){const a=A(trip.area),s=a.search[autoWhen()],[lv,cls]=level
         <div class="chips" role="group" aria-label="Be there by">${[[0,"Now"],[15,"15 min"],[30,"30 min"],[60,"1 hr+"]].map(([v,l])=>`<button class="${trip.mins===v?"on":""}" data-mins="${v}" aria-pressed="${trip.mins===v}">${l}</button>`).join("")}</div></div>
     </div>
     <button class="btn primary" id="goBtn">Show my best option</button>
-    <p class="fine">We compare circling, a garage and parking farther out, counting money, your time (${money(settings.vot)}/hr), ticket risk and being late.</p>
+    <p class="fine">We name the blocks where parking is legal when you arrive, set a time limit for the street, and keep a garage as the backup. We compare circling, a garage and parking farther out, counting money, your time (${money(settings.vot)}/hr), ticket risk and being late.</p>
   </section>`;}
 
 // ---------- Answer ----------
 function answer(){
   trip.when=autoWhen(); trip.stakes=trip.mins===0?2:trip.mins<=15?2:trip.mins<=30?1:0;
-  result=calc(trip); const r=result,{circle,garage,pivot,best,a}=r;
+  result=calc(trip); const r=result,{circle,garage,pivot,a}=r; let best=r.best;
+  const P=placeOf(),bd=blockReady[pointKey(P)];
+  if(bd&&bd.blocks&&!r.delivery&&best===circle&&!pickBlocks(bd.blocks,P,{startMs:Date.now()+(trip.mins||0)*60000,stayMin:trip.dur*60,minM:0,maxM:450,count:1}).length){
+    best=pivot.allowed!==false&&pivot.cost<garage.cost?pivot:garage; r.best=best; r.noStreet=true;}
   const mins=Math.round(r.search);
   const head=best.name;
   let text;
+  const noStreet=r.noStreet?"No block near the door is legal when you arrive, so circling won't work. ":"";
   if(r.delivery){
     text=best===garage?`Quickest, but about a 1-in-3 chance of a ${money(FINE_DP)} ticket.`:best===circle?`About <b>${mins} min</b> to find a loading zone.`:`About <b>${pivot.walk} min</b> to carry in from a block out.`;
   } else if(best===circle){
     text=`Street parking should take about <b>${mins} min</b>. Counting your time, that beats the ${money(r.gPrice)} garage.`;
   } else if(best===garage){
-    text=`The street would take about <b>${mins} min</b>${circle.late>0?" and make you late":""}. A garage is ${money(r.gPrice)} with a ${a.gWalk} min walk.`;
+    text=`${noStreet}${noStreet?"":`The street would take about <b>${mins} min</b>${circle.late>0?" and make you late":""}. `}A garage is ${money(r.gPrice)} with a ${a.gWalk} min walk.`;
   } else {
-    text=`Park about <b>${a.alt.walk} min</b> away, where spots open up faster. It beats ${mins} min of circling or a ${money(r.gPrice)} garage.`;
+    text=`${noStreet}Park about <b>${a.alt.walk} min</b> away, where spots open up faster.${noStreet?"":` It beats ${mins} min of circling or a ${money(r.gPrice)} garage.`}`;
   }
   let limit="";
   if(!r.delivery){
@@ -453,25 +483,27 @@ function answer(){
   const glist=a.garages?`<div class="list">${a.garages.map(g=>`<a class="item" href="${mapsDir(g.addr)}" target="_blank" rel="noopener"><span class="item-icon">${ic("garage")}</span><span class="item-main"><b>${g.addr}</b><small>${esc(g.n)}</small></span><span class="badge plain">${money(g.p)}</span></a>`).join("")}</div>`:"";
   const startLabel=best===garage?"Try the street anyway":"Start search timer";
   const garageBest=best===garage&&!r.delivery;
-  const mapQ=garageBest?`parking garage near ${a.name}, New York, NY`:`${a.name}, New York, NY`;
-  const garages=a.garages?`<div class="section"><div class="row-between"><h3>Garages nearby</h3><a class="link" href="${spotUrl(a)}" target="_blank" rel="noopener">Book on SpotHero</a></div>${glist}<p class="fine">${a.src}. Prices are "from" rates.</p></div>`
-      :`<div class="section"><h3>Garages nearby</h3><a class="btn secondary" href="${mapsSearch(a)}" target="_blank" rel="noopener">${ic("ext")}Find garages in Google Maps</a><p class="fine">Garage prices here are estimates.</p></div>`;
+  const mapQ=garageBest?`parking garage near ${P.label}, New York, NY`:`${P.label}, New York, NY`;
+  const garages=a.garages?`<div class="section"><div class="row-between"><h3>Garages near ${a.name}</h3><a class="link" href="${spotUrl(a)}" target="_blank" rel="noopener">Book on SpotHero</a></div>${glist}<p class="fine">${a.src}. Prices are "from" rates.</p></div>`
+      :`<div class="section"><h3>Garages nearby</h3><a class="btn secondary" href="${mapsSearch(P)}" target="_blank" rel="noopener">${ic("ext")}Find garages in Google Maps</a><p class="fine">Garage prices here are estimates.</p></div>`;
   return `<section class="screen">
     <div class="row-between"><button class="backlink" data-go="trip">${ic("back","sm")}Edit trip</button><button class="iconbtn" id="shareBtn" aria-label="Share">${ic("share")}</button></div>
-    <p class="fine" style="margin-top:-8px">${a.name} · ${DUR_LABEL[trip.dur]} · ${trip.mins===0?"arriving now":"in "+trip.mins+" min"}</p>
+    <p class="fine" style="margin-top:-8px">${esc(P.short)} · ${DUR_LABEL[trip.dur]} · ${trip.mins===0?"arriving now":"in "+trip.mins+" min"}</p>
     <div class="card rec">
       <div class="rec-head"><span class="rec-icon">${ic(OPT_ICON[best.id],"lg")}</span><div><span class="badge good">${ic("check","sm")}Recommended</span><h1 style="margin-top:6px">${head}</h1></div></div>
       <p class="why">${text}</p>
       <div class="stats"><div class="stat"><small>Time</small><b>${Math.round(best.time)} min</b></div><div class="stat"><small>You pay</small><b>${money(best.outlay)}</b></div><div class="stat"><small>Walk</small><b>${best.walk} min</b></div></div>
       ${limit?`<div class="callout">${ic("clock")}<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><p class="limit">${limit}</p>${garageBest?`<button class="link" id="startLive">Start a street timer</button>`:""}</div></div>`:""}
     </div>
-    ${garageBest?`<a class="btn primary" href="${mapsSearch(a)}" target="_blank" rel="noopener">${ic("nav")}Navigate to a garage</a>`
+    ${garageBest?`<a class="btn primary" href="${mapsSearch(P)}" target="_blank" rel="noopener">${ic("nav")}Navigate to a garage</a>`
       :`<button class="btn primary" id="startLive">${ic("timer")}${startLabel}</button>`}
     ${asp?`<div class="banner">${ic("warn")}<p>Street cleaning runs on weekday mornings here. Check the sign before you leave the car.</p></div>`:""}
-    <div class="mapframe sm"><span class="maptag">${ic(garageBest?"garage":"loc","sm")}${garageBest?"Garages":a.name}</span><iframe src="${gEmbed(mapQ,15)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="Google map of ${a.name}"></iframe></div>
+    ${!r.delivery&&best!==garage?`<div class="section"><div class="plan-head"><h3>${best===circle?"Your hunt loop":"Easy blocks to park"}</h3><span class="fine">${best===circle?"in this order":`about ${a.alt.walk} min walk`}</span></div><div class="plan-slot" data-plan-slot="${best===circle?"hunt":"zones"}"></div><p class="fine">Legal when you arrive, from NYC street-sign records. Short stretches like hydrants, bus stops and driveways aren't shown, so check the sign.</p></div>`:""}
+    <div class="mapframe sm"><span class="maptag">${ic(garageBest?"garage":"loc","sm")}${garageBest?"Garages":esc(P.short)}</span><iframe src="${gEmbed(mapQ,15)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen title="Google map of ${a.name}"></iframe></div>
     ${garageBest?garages:""}
     <details class="more how"><summary>See all options${ic("chev")}</summary><div class="inner">
       <div class="list">${opts}</div>
+      ${!r.delivery?[["hunt","If you circle anyway",best!==circle],["zones",`Farther out, about ${a.alt.walk} min walk`,best!==pivot]].filter(x=>x[2]).map(([k,t])=>`<div class="section"><h3>${t}</h3><div class="plan-slot" data-plan-slot="${k}"></div></div>`).join(""):""}
       <p class="fine">Total cost = what you pay + your time at ${money(r.vot)}/hr + the chance of a ticket (${money(FINE)} meter, ${money(FINE_DP)} double-parking) + a penalty for being late. Lowest total wins. ${r.learned?`Search time blends in your ${r.learned} logged trip${r.learned>1?"s":""} here.`:"Search times are estimates and improve as you use the timer."}</p>
       ${garageBest?"":garages}
     </div></details>
@@ -507,7 +539,7 @@ function history(){const h=store.get("history",[]),obs=store.get("obs",[]);
   const when=t=>new Date(t).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
   return `<section class="screen"><div class="row-between"><h1>Trips</h1>${h.length?`<button class="link" id="clearHist">Clear</button>`:""}</div>
   ${h.length?`<div class="kpis"><div class="card kpi"><small>Trips</small><b>${h.length}</b></div><div class="card kpi"><small>Spots found</small><b>${found}</b></div><div class="card kpi"><small>Avg search</small><b>${avg==null?"–":avg+" min"}</b></div></div>
-  <div class="list">${h.map((x,i)=>`<button class="item" data-load="${i}"><span class="item-icon ${x.outcome?"accent":""}">${ic(x.outcome?(/^Found/.test(x.outcome)?"check":/farther/.test(x.outcome)?"walk":"garage"):"recent")}</span><span class="item-main"><b>${A(x.trip.area).name}</b><small>${esc(x.outcome||x.bestName)} · ${when(x.t)}</small></span>${ic("chev","chev")}</button>`).join("")}</div>`
+  <div class="list">${h.map((x,i)=>`<button class="item" data-load="${i}"><span class="item-icon ${x.outcome?"accent":""}">${ic(x.outcome?(/^Found/.test(x.outcome)?"check":/farther/.test(x.outcome)?"walk":"garage"):"recent")}</span><span class="item-main"><b>${esc((x.trip.dest&&x.trip.dest.short)||A(x.trip.area).name)}</b><small>${esc(x.outcome||x.bestName)} · ${when(x.t)}</small></span>${ic("chev","chev")}</button>`).join("")}</div>`
   :`<div class="card empty">${ic("list","lg")}<b>No trips yet</b><span class="fine">Plans and timer results show up here.</span><button class="btn soft" data-go="where" style="margin-top:6px">Plan a trip</button></div>`}
   </section>`;}
 
@@ -531,7 +563,7 @@ let mapSel=null, mapChipX=null;
 function map(){
   const now=autoWhen();
   const sel=mapSel?A(mapSel):trip.area?A(trip.area):null;
-  const q=sel?`parking garage near ${sel.name}, New York, NY`:me?`parking garage near ${me.lat.toFixed(5)},${me.lng.toFixed(5)}`:"parking garage, Midtown Manhattan, New York, NY";
+  const q=!mapSel&&dest()?`parking garage near ${dest().label}, New York, NY`:sel?`parking garage near ${sel.name}, New York, NY`:me?`parking garage near ${me.lat.toFixed(5)},${me.lng.toFixed(5)}`:"parking garage, Midtown Manhattan, New York, NY";
   const [lv,cls]=sel?level(sel.search[now]):[];
   return `<section class="screen">
     <div><h1>Map</h1><p class="sub">Garages around where you're going. Dot color shows how hard street parking is right now.</p></div>
@@ -544,14 +576,73 @@ function map(){
   </section>`;
 }
 
+// ---------- Street plan: which blocks are legal when you arrive, and for how long ----------
+// Rules are [kind, dayMask, startMin, endMin, maxHours]; kind is "ban", "meter" or "limit" (see tools/build-blocks.js).
+// The street data is cut into tiles of about 1.3 km (tools/build-blocks.js); a plan loads the 3x3 tiles around the destination.
+let tileIndex=null;const tileData={},blockData={},blockReady={};
+function loadTileIndex(){if(!tileIndex)tileIndex=fetch("data/tiles/index.json").then(r=>r.ok?r.json():null).catch(()=>null);return tileIndex;}
+function loadTile(k){if(!tileData[k])tileData[k]=fetch(`data/tiles/${k}.json`).then(r=>r.ok?r.json():null).catch(()=>null);return tileData[k];}
+function pointKey(p){return p.lat.toFixed(4)+","+p.lng.toFixed(4);}
+function loadNear(p){const key=pointKey(p);
+  if(!blockData[key])blockData[key]=loadTileIndex().then(ix=>{if(!ix)return null;
+    const ty=Math.floor(p.lat/ix.tlat),tx=Math.floor(p.lng/ix.tlng),have=new Set(ix.tiles),keys=[];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const k=`${ty+dy}_${tx+dx}`;if(have.has(k))keys.push(k);}
+    return Promise.all(keys.map(loadTile)).then(ts=>({built:ix.built,blocks:ts.filter(Boolean).flatMap(t=>t.blocks)}));
+  }).then(d=>{blockReady[key]=d;return d;});
+  return blockData[key];}
+function ruleOn(r,dow,min){return (r[1]>>dow&1)&&min>=r[2]&&min<r[3];}
+function clockAt(ms){const d=new Date(ms);return [d.getDay(),d.getHours()*60+d.getMinutes()];}
+function blockAt(b,startMs,stayMin){
+  const [dow,min]=clockAt(startMs);
+  if(b.r.some(r=>r[0]==="ban"&&ruleOn(r,dow,min)))return null;            // not legal when you arrive
+  let until=null;                                                          // minutes until the next no-parking period starts (within a day)
+  for(let day=0;day<=1;day++){const d=(dow+day)%7;for(const r of b.r){if(r[0]!=="ban"||!(r[1]>>d&1))continue;const k=day*1440+r[2]-min;if(k>0&&k<=1440&&(until==null||k<until))until=k;}}
+  const meter=b.r.find(r=>r[0]==="meter"&&ruleOn(r,dow,min)), limit=b.r.find(r=>r[0]==="limit"&&ruleOn(r,dow,min));
+  const maxH=meter?meter[4]:limit?limit[4]:0;
+  return {until,meter:!!meter,maxH,whole:(until==null||until>=stayMin)&&(!maxH||maxH*60>=stayMin)};}
+function metersFrom(a,b){return Math.hypot((b.lat-a.lat)*111000,(b.lng-a.lng)*84200);}
+function sideName(s){return {N:"north side",S:"south side",E:"east side",W:"west side"}[s]||"";}
+function pickBlocks(blocks,a,{startMs,stayMin,minM,maxM,targetM,count,preferFree}){
+  const seen=new Set(),out=[];
+  const scored=blocks.map(b=>{const m=metersFrom(a,b);if(m<minM||m>maxM)return null;const st=blockAt(b,startMs,stayMin);if(!st)return null;
+    let score=targetM!=null?Math.abs(m-targetM):m;if(!st.whole)score+=preferFree?100000:350;if(preferFree&&st.meter)score+=150;return {b,m,st,score};}).filter(Boolean).sort((x,y)=>x.score-y.score);
+  for(const c of scored){const k=c.b.on+"|"+c.b.from+"|"+c.b.to;if(seen.has(k))continue;seen.add(k);out.push(c);if(out.length===count)break;}
+  return out;}
+function orderLoop(list,a){const left=list.slice(),route=[];let at=a;while(left.length){left.sort((x,y)=>metersFrom(at,x.b)-metersFrom(at,y.b));const n=left.shift();route.push(n);at=n.b;}return route;}
+function clockText(ms){const d=new Date(ms);d.setSeconds(0,0);const h=d.getHours(),m=d.getMinutes();if(h===0&&m===0)return "midnight";if(h===12&&m===0)return "noon";return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}).replace(":00","").replace(" ","").toLowerCase();}
+function blockLine(c,startMs){const st=c.st,bits=[];
+  bits.push(st.meter?`Meter${st.maxH?`, ${st.maxH}-hr max`:""}`:st.maxH?`Free, ${st.maxH}-hr limit`:"Free");
+  bits.push(st.until==null?"legal all day":st.whole?`legal past your stay (until ${clockText(startMs+st.until*60000)})`:`legal until ${clockText(startMs+st.until*60000)}`);
+  return bits.join(" · ");}
+function blockTitle(b){return `${b.on}<small style="display:block;color:var(--muted);font-size:13px;font-weight:400">${b.from&&b.to?`${b.from} to ${b.to}`:""}${sideName(b.side)?", "+sideName(b.side):""}</small>`;}
+function dirLink(list){const pts=list.map(c=>`${c.b.lat},${c.b.lng}`);const dest=pts.pop();return `https://www.google.com/maps/dir/?api=1&destination=${dest}${pts.length?`&waypoints=${encodeURIComponent(pts.join("|"))}`:""}&travelmode=driving`;}
+function streetPlanHTML(kind,data,a,P){
+  if(!data||!data.blocks)return `<p class="fine">Street-sign data isn't available right now, so we can't name blocks. The time limit still applies.</p>`;
+  const startMs=Math.floor((Date.now()+(trip.mins||0)*60000)/60000)*60000, stayMin=trip.dur*60;
+  if(kind==="hunt"){
+    const near=pickBlocks(data.blocks,P,{startMs,stayMin,minM:0,maxM:450,count:3});
+    if(!near.length)return `<div class="banner">${ic("warn")}<p>No block within about 5 minutes of the door is legal when you arrive. Skip circling and take the garage.</p></div>`;
+    const loop=orderLoop(near,P);
+    return `<div class="list" data-plan="hunt">${loop.map((c,i)=>`<a class="item" data-bi="${data.blocks.indexOf(c.b)}" href="https://www.google.com/maps/dir/?api=1&destination=${c.b.lat},${c.b.lng}&travelmode=driving" target="_blank" rel="noopener"><span class="item-icon"><b style="font-family:var(--display);font-size:20px;color:var(--text)">${i+1}</b></span><span class="item-main"><b>${blockTitle(c.b)}</b><small>${blockLine(c,startMs)} · ${Math.max(1,Math.round(c.m/80))} min walk</small></span>${ic("chev","chev")}</a>`).join("")}</div>
+      <a class="btn secondary" href="${dirLink(loop)}" target="_blank" rel="noopener">${ic("nav")}Drive this loop in Google Maps</a>`;}
+  const target=a.alt.walk*80;
+  const zones=pickBlocks(data.blocks,P,{startMs,stayMin,minM:Math.max(250,target-320),maxM:Math.min(1500,target+320),targetM:target,count:3,preferFree:true});
+  if(!zones.length)return `<p class="fine">We couldn't find a block about ${a.alt.walk} min away that's legal for your whole stay.</p>`;
+  return `<div class="list" data-plan="zones">${zones.map(c=>`<a class="item" data-bi="${data.blocks.indexOf(c.b)}" href="https://www.google.com/maps/dir/?api=1&destination=${c.b.lat},${c.b.lng}&travelmode=driving" target="_blank" rel="noopener"><span class="item-icon">${ic("walk")}</span><span class="item-main"><b>${blockTitle(c.b)}</b><small>${blockLine(c,startMs)} · ${Math.max(1,Math.round(c.m/80))} min walk</small></span>${ic("chev","chev")}</a>`).join("")}</div>`;}
+function fillStreetPlans(){
+  if(view!=="answer"||!result||result.delivery)return;const a=result.a,P=placeOf(),key=pointKey(P);
+  loadNear(P).then(data=>{if(view!=="answer"||!result||pointKey(placeOf())!==key)return;
+    document.querySelectorAll("[data-plan-slot]").forEach(el=>{el.innerHTML=streetPlanHTML(el.dataset.planSlot,data,a,P);});});}
+
 // ---------- Wiring ----------
-function pickArea(id){trip.area=id;query="";store.set("lastTrip",trip);go("trip");}
+function pickArea(id,d){trip.area=id;trip.dest=d&&typeof d.lat==="number"?d:null;loadNear(placeOf());query="";addrState={q:"",html:"",feats:[]};store.set("lastTrip",trip);go("trip");}
 function wire(){
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
   $("#settingsBtn").onclick=()=>go(view==="settings"?"where":"settings");
   if(view==="where"){
-    document.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>pickArea(b.dataset.area));
-    $("#q").oninput=e=>{query=e.target.value;const pos=e.target.selectionStart;render();const q=$("#q");q.focus();q.setSelectionRange(pos,pos);};
+    document.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>{if(b.dataset.repeat){const l=store.get("lastResult",null);pickArea(b.dataset.area,l&&l.trip.dest);}else pickArea(b.dataset.area);});
+    $("#q").oninput=e=>{query=e.target.value;const pos=e.target.selectionStart;render();const q=$("#q");q.focus();q.setSelectionRange(pos,pos);searchAddress(query);};
+    wireAddr();
     const lb=$("#locBtn"); if(lb) lb.onclick=()=>locate(false);
   }
   if(view==="trip"){
@@ -569,6 +660,7 @@ function wire(){
   }
   if(view==="answer"){
     const sl=$("#startLive"); if(sl) sl.onclick=startLive;
+    fillStreetPlans();
     $("#shareBtn").onclick=()=>{const txt=`Parking in ${result.a.name}: ${$(".rec h1").textContent}. ${$(".rec p.why").textContent}`;
       if(navigator.share)navigator.share({text:txt}).catch(()=>{});
       else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast("Copied to clipboard")).catch(()=>toast("Couldn't copy"));
@@ -594,7 +686,7 @@ function locate(silent){const msg=$("#locMsg");const say=t=>{if(!silent&&msg){ms
   navigator.geolocation.getCurrentPosition(pos=>{const {latitude:la,longitude:lo}=pos.coords;let best=null,bd=1e9;AREAS.forEach(a=>{const d=Math.hypot((a.lat-la)*111,(a.lng-lo)*85);if(d<bd){bd=d;best=a;}});
     store.set("locOK",true); me={lat:la,lng:lo};
     if(bd>40){say("You're outside New York. Pick where you're heading.");return;}
-    nearby=best; if(silent){if(view==="where")render();} else pickArea(best.id);},
+    nearby=best; if(silent){if(view==="where")render();} else pickArea(best.id,{label:"Your location",short:"Your location",lat:la,lng:lo});},
   err=>{if(silent)return;say(err&&err.code===1?"Location is off for this app. Allow it in your browser settings, or pick from the list.":"Couldn't get your location. Pick from the list.");},{timeout:8000,maximumAge:60000});}
 
 // ---------- Timer engine (silent: vibration and a silent notification only) ----------
@@ -603,7 +695,8 @@ async function keepAwake(){try{if("wakeLock" in navigator){wake=await navigator.
 function releaseWake(){try{wake&&wake.release();}catch(e){}wake=null;}
 function elapsed(){return live?Math.floor((Date.now()-live.t0)/1000):0;}
 function fmtClock(s){return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;}
-function startLive(){const r=calc(trip);const lim=r.best.id==="garage"&&r.beMin<1?5:Math.max(1,r.beMin);live={t0:Date.now(),area:trip.area,beMin:lim,fb:r.best.id==="pivot"&&!r.delivery?"pivot":"garage",gWalk:r.a.gWalk,gPrice:r.gPrice,trip:{...trip}};store.set("live",live);alerted=false;keepAwake();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});}catch(e){}go("timer");}
+function startLive(){const r=view==="answer"&&result?result:calc(trip);   // the timer follows the answer on screen
+  const lim=r.best.id==="garage"&&r.beMin<1?5:Math.max(1,r.beMin);live={t0:Date.now(),area:trip.area,beMin:lim,fb:r.best.id==="pivot"&&!r.delivery?"pivot":"garage",gWalk:r.a.gWalk,gPrice:r.gPrice,trip:{...trip}};store.set("live",live);alerted=false;keepAwake();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});}catch(e){}go("timer");}
 function endLive(outcome){const h=store.get("history",[]);h.unshift({trip:live.trip,bestName:outcome,outcome,t:Date.now()});store.set("history",h.slice(0,20));live=null;store.set("live",null);clearInterval(liveTimer);liveTimer=null;releaseWake();go("history");}
 function tickLive(){clearInterval(liveTimer);const f=()=>{if(view!=="timer"||!live){clearInterval(liveTimer);return;}
   const s=elapsed(),be=Math.max(1,live.beMin),pct=Math.min(1,(s/60)/be),walk=live.fb==="pivot";$("#clock").textContent=fmtClock(s);
