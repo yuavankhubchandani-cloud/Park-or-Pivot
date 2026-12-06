@@ -39,7 +39,7 @@ async function foot(from,to){
  async function answerFor(p,t){await p.evaluate(t=>{trip=Object.assign({},trip,t);go('answer');},t);
    await p.waitForFunction(()=>view==='answer'&&!document.querySelector('#loadingCard'),null,{timeout:30000});
    return p.evaluate(()=>{const r=result;const shown=[...document.querySelectorAll('[data-plan] a.item')].map(a=>({bi:+a.dataset.bi,text:a.textContent}));
-     return {conflict:r.conflict,best:r.best.id,head:(document.querySelector('.rec h1')||{}).textContent,text:document.querySelector('.screen').innerText,
+     return {conflict:r.conflict,best:r.best.id,head:(document.querySelector('.rec h1')||{}).textContent,text:document.querySelector('.screen').innerText,all:document.querySelector('.screen').textContent,
        W:r.W,start:r.ctx.start,end:r.ctx.end,routed:r.ctx.routed,dest:r.ctx.P,
        opts:['circle','garage','pivot'].map(k=>({id:k,na:r[k].na||'',walk:r[k].walk,time:r[k].time,late:r[k].late,g:r[k].g?{n:r[k].g.n,addr:r[k].g.addr,lat:r[k].g.lat,lng:r[k].g.lng,walk:r[k].g.walk,est:r[k].g.est}:null})),
        garages:r.ctx.garages.map(g=>({addr:g.addr,walk:g.walk,est:g.est,lat:g.lat,lng:g.lng,kind:g.kind})),
@@ -63,7 +63,8 @@ async function foot(from,to){
  {const {p,ctx}=await open('2026-12-07T19:30:00');
   const a=await answerFor(p,{area:'fidi',dest:null,dur:2,mins:30});
   const mixed=a.shown.filter(s=>s.b.p&&s.b.p.length);
-  pass('FiDi: every shown block with a partial restriction says so',mixed.every(s=>/Part of this block is/.test(s.text)),`${a.shown.length} blocks shown, ${mixed.length} with partial restrictions: ${mixed.slice(0,2).map(s=>`${s.b.on} (${s.b.p.join(', ')})`).join('; ')}`);
+  pass('FiDi: no block with a restriction on part of its curb is offered as legal',!mixed.length,`${a.shown.length} blocks shown, ${mixed.length} with partial restrictions${mixed.length?': '+mixed.slice(0,2).map(s=>`${s.b.on} (${s.b.p.join(', ')})`).join('; '):''}`);
+  pass('FiDi: the left-out partly restricted blocks are explained',/part of the curb has a restriction/.test(a.all),a.all.match(/\d+ nearby blocks? left out because part of the curb[^.]*/)?.[0]||'');
   pass('FiDi: no shown block has an unreadable sign',a.shown.every(s=>!s.b.u));
   // Cross-check one FiDi face against the raw city records: a face with a meter sign AND a no-standing-anytime sign must be flagged.
   const q=new URLSearchParams({$select:'on_street,from_street,to_street,side_of_street,sign_description',$where:"record_type='Current' AND on_street='PEARL STREET' AND from_street='WALL STREET'",$limit:'200'});
@@ -126,6 +127,111 @@ async function foot(from,to){
     const t={area:'midtown',when:'wd_day',dur:2,mins:15,stakes:2};const r=calc(t,fake);
     return {conflict:r.conflict,best:r.best.id,beMin:r.beMin,late:['circle','garage','pivot'].map(k=>r[k].late)};});
   pass('Deadline (controlled case): all options late -> "late" conflict, quickest named, zero extra search time',syn.conflict==='late'&&syn.beMin===0&&syn.late.every(l=>l>0),JSON.stringify(syn));
+  await ctx.close();}
+
+ // 2b. Every neighborhood: nothing with an unverifiable stretch of curb is offered, and the offered blocks list is checked independently
+ {const {p,ctx}=await open('2026-12-07T10:00:00');const bad=[];let n=0;
+  for(const area of ['midtown','fidi','chelsea','uws','ues','village','evillage','wburg','bushwick','parkslope','dumbo','astoria','harlem','tribeca']){
+    const a=await answerFor(p,{area,dest:null,dur:2,mins:30});n+=a.shown.length;
+    a.shown.forEach(s=>{const why=(s.b.p&&s.b.p.length)?'partial: '+s.b.p.join(', '):s.b.u?'unreadable sign':legalWhole(s.b,a.start,a.end);if(why)bad.push(`${area} ${s.b.on}: ${why}`);});
+    if(/Part of this block is/.test(a.text))bad.push(area+': still shows a "part of this block" line');}
+  pass('All neighborhoods: every block offered is verified legal end to end for the whole stay',!bad.length,`${n} blocks shown across 14 neighborhoods; ${bad.length?bad.slice(0,4).join('; '):'none fail'}`);
+  await ctx.close();}
+
+ // 9. Circling timer: stopping at the limit must still leave time to drive to the backup, park and walk in
+ {const {p,ctx}=await open('2026-12-07T14:00:00',{vot:25,walk:20,mode:'car'});
+  // Controlled cases: one street block (search time from the model), a garage, a deadline.
+  const syn=await p.evaluate(()=>{const P={lat:40.754,lng:-73.984},blk={on:'Test St',from:'A',to:'B',side:'N',lat:40.7545,lng:-73.9845,r:[]};
+    const st={ok:true,meterMin:0,partial:[]};let cov;
+    const mk=(gw,price)=>({P,cov,signs:true,blocks:[blk],hunt:[{b:blk,m:100,st,walk:2,bi:0}],zones:[],garages:[{kind:'licensed',n:'G',addr:'1 Test St',lat:40.76,lng:-73.98,walk:gw,price,listed:false}],rejected:{asp:0,ban:0,max:0},rejectedEx:[],unread:0,routed:true,start:Date.now(),end:Date.now()+3*3600000});
+    const out=[];
+    for(const area of ['midtown','bushwick','stgeorge','fordham'])for(const when of ['wd_day','wd_eve'])for(const mins of [8,10,12,15,20,25,30,45,60])for(const gw of [2,5,9,14])for(const price of [25,60]){
+      cov={a:A(area),km:0,inside:true};
+      const r=calc({area,when,dur:2,mins,stakes:mins<=15?2:mins<=30?1:0},mk(gw,price));
+      const fb=r.fallback;out.push({area,when,search:r.search,mins,gw,price,best:r.best.id,conflict:r.conflict,beMin:r.beMin,fbId:fb&&fb.id,fbTime:fb&&fb.time,fbWalk:fb&&fb.walk,fbSw:fb&&fb.sw,fbLate:fb&&fb.late,noTime:!!r.circle.noTime,circleLate:r.circle.late});}
+    return out;});
+  // Driving from the circled blocks to the backup: at least 2 min plus a third of its walk (the test's own assumption).
+  const drv=c=>2+Math.ceil(c.fbWalk/3);
+  const unsafe=syn.filter(c=>!c.conflict&&c.beMin>=1&&c.fbId&&!c.fbLate&&c.beMin+drv(c)+c.fbTime>c.mins);
+  pass(`Timer (controlled, ${syn.length} cases):`+' limit + drive to backup + park + walk never passes the deadline',!unsafe.length,unsafe.slice(0,3).map(c=>JSON.stringify(c)).join(' ')||`${syn.filter(c=>c.beMin>=1).length} cases with a limit, all safe`);
+  const gamble=syn.filter(c=>!c.conflict&&c.best==='circle'&&c.fbId&&!c.fbLate&&(c.beMin<1||c.beMin+drv(c)+c.fbTime>c.mins));
+  pass('Timer (controlled): "keep circling" is never the answer when there is no time to try it and still switch',!gamble.length,gamble.slice(0,3).map(c=>JSON.stringify(c)).join(' ')||`${syn.filter(c=>c.noTime).length} cases switched to the backup for that reason`);
+  // Real neighborhoods and deadlines.
+  const bad=[];let timers=0;
+  for(const area of ['midtown','chelsea','uws','wburg','bushwick','parkslope'])for(const mins of [10,15,20,30,45]){
+    const a=await answerFor(p,{area,dest:null,dur:2,mins});
+    const r=await p.evaluate(()=>{const r=result,fb=r.fallback;return {best:r.best.id,beMin:r.beMin,fb:fb?{id:fb.id,time:fb.time,sw:2+Math.ceil(fb.walk/3),late:fb.late}:null,timer:!!document.querySelector('#startLive'),limit:(document.querySelector('.callout .limit')||{}).textContent||''};});
+    if(r.timer)timers++;
+    if(r.timer&&r.fb&&!r.fb.late&&r.beMin+r.fb.sw+r.fb.time>mins)bad.push(`${area} ${mins}min: limit ${r.beMin} + ${r.fb.sw} + ${r.fb.time} > ${mins}`);
+    if(r.best==='circle'&&r.fb&&!r.fb.late&&(r.beMin<1||r.beMin+r.fb.sw+r.fb.time>mins))bad.push(`${area} ${mins}min: circling with no time to switch`);}
+  pass('Timer (6 neighborhoods x 5 deadlines): every limit leaves time to switch to the backup',!bad.length,`${timers} answers offered a timer; ${bad.length?bad.join('; '):'none unsafe'}`);
+  // Starting the timer late: minutes since the answer come off the limit.
+  let lateStart=null;
+  for(const area of ['parkslope','bushwick','wburg','uws','chelsea']){const a=await answerFor(p,{area,dest:null,dur:2,mins:45});
+    if(!a.hasTimer||a.beMin<5)continue;
+    const before=a.beMin;await p.clock.setFixedTime(new Date('2026-12-07T14:03:00'));
+    lateStart=await p.evaluate(()=>{const t=result.stopBy;startLive();return {lim:live&&live.beMin,stopBy:t,why:result.beWhy};});lateStart.before=before;lateStart.area=area;
+    await p.evaluate(()=>{live=null;store.set('live',null);});await p.clock.setFixedTime(new Date('2026-12-07T14:00:00'));break;}
+  pass('Timer started 3 min after the answer: the 3 min come off a deadline-based limit',!lateStart||(lateStart.stopBy==null||lateStart.lim<=Math.min(lateStart.before,(lateStart.stopBy-Date.parse('2026-12-07T14:03:00'))/60000)),lateStart?JSON.stringify(lateStart):'no answer with a timer of 5+ min found');
+  await ctx.close();}
+
+ // 10. One trip is one history entry, and finding a spot doesn't change the savings
+ {const {p,ctx,errs}=await open('2026-12-07T14:00:00',{vot:25,walk:15,mode:'car'});
+  let got=null;
+  for(const [area,mins] of [['dumbo',30],['wburg',15],['parkslope',15],['bushwick',0],['astoria',30]]){
+    await p.evaluate(()=>{localStorage.setItem('pop_history','[]');trip.by=null;trip.hid=null;});
+    const a=await answerFor(p,{area,dest:null,dur:2,mins});if(!a.hasTimer)continue;
+    await p.evaluate(()=>go('answer'));await p.waitForFunction(()=>view==='answer'&&!document.querySelector('#loadingCard'));   // open the same answer again
+    const n1=await p.evaluate(()=>store.get('history',[]).length);
+    await p.evaluate(()=>go('history'));const v1=await p.evaluate(()=>{const t=[...document.querySelectorAll('.tile')].find(x=>/Value saved/.test(x.textContent));return t?t.querySelector('b').textContent:'';});
+    await p.evaluate(()=>go('answer'));await p.waitForFunction(()=>view==='answer'&&!document.querySelector('#loadingCard'));
+    await p.click('#startLive');await p.waitForSelector('#foundBtn');await p.click('#foundBtn');await p.waitForFunction(()=>view==='history');
+    // "Found a spot" also logs the search time, which the app learns from; set that aside so only the counting is compared.
+    const learned=await p.evaluate(()=>{const o=store.get('obs',[]);store.set('obs',[]);go('history');return o.length;});
+    const after=await p.evaluate(()=>{const h=store.get('history',[]);const t=[...document.querySelectorAll('.tile')].find(x=>/Value saved/.test(x.textContent));return {n:h.length,outcome:h[0]&&h[0].outcome,value:t?t.querySelector('b').textContent:'',trips:(document.querySelector('.kpi b')||{}).textContent};});
+    got={area,mins,n1,v1,...after,learned};break;}
+  pass('One trip: planning, re-opening the answer and tapping "Found a spot" leave exactly one trip',got&&got.n1===1&&got.n===1&&/^Found a spot/.test(got.outcome||''),JSON.stringify(got));
+  pass('One trip: savings are the same before and after "Found a spot"',got&&got.v1&&got.v1===got.value,got?`before ${got.v1}, after ${got.value}`:'no trip with a timer found');
+  pass('One trip: no page errors',!errs.length,errs.join('; '));await ctx.close();}
+
+ // 11. "Now" is the fastest arrival, and its search limit is bounded by the backup
+ {const {p,ctx}=await open('2026-12-07T14:00:00',{vot:25,walk:15,mode:'car'});const bad=[],rows=[];
+  for(const area of ['midtown','dumbo','bushwick','parkslope','wburg','uws','chelsea','astoria','fidi','harlem']){
+    await answerFor(p,{area,dest:null,dur:2,mins:0});
+    const r=await p.evaluate(()=>{const r=result,av=['circle','garage','pivot'].filter(k=>!r[k].na);return {best:r.best.id,conflict:r.conflict,beMin:r.beMin,bestTime:r.best.time,fastest:Math.min(...av.map(k=>r[k].time)),fb:r.fallback?{time:r.fallback.time}:null,cw:r.circle.walk,cna:!!r.circle.na};});
+    rows.push(`${area}: ${r.conflict||r.best} ${r.beMin} min`);
+    if(!r.conflict&&r.bestTime>r.fastest+0.01)bad.push(`${area}: ${r.best} takes ${r.bestTime} min, ${r.fastest} possible`);
+    if(r.fb&&!r.cna&&r.beMin>Math.max(0,r.fb.time-r.cw)+0.01)bad.push(`${area}: limit ${r.beMin} > backup ${r.fb.time} - walk ${r.cw}`);
+    if(r.fb&&r.beMin>=45)bad.push(`${area}: 45-min cap with a backup available`);}
+  pass('"Now": the fastest option wins, and circling stops once a spot would no longer beat the backup',!bad.length,(bad.length?bad.join('; ')+' | ':'')+rows.join('; '));
+  await ctx.close();}
+
+ // 12. The deadline is fixed when the trip is planned
+ {const {p,ctx}=await open('2026-12-07T14:00:00',{vot:25,walk:15,mode:'car'});
+  await p.evaluate(()=>{trip.by=null;trip.hid=null;});
+  await answerFor(p,{area:'dumbo',dest:null,dur:2,mins:15});
+  const t0=await p.evaluate(()=>({line:document.querySelector('.screen > p.fine').textContent,slack:result.slack}));
+  await p.clock.setFixedTime(new Date('2026-12-07T14:05:00'));
+  await p.evaluate(()=>go('answer'));await p.waitForFunction(()=>view==='answer'&&!document.querySelector('#loadingCard'),null,{timeout:30000});
+  const t1=await p.evaluate(()=>({line:document.querySelector('.screen > p.fine').textContent,slack:result.slack}));
+  pass('Deadline: "15 min" planned at 2:00 still means 2:15 when the answer is opened at 2:05',/2:15/.test(t0.line)&&/2:15/.test(t1.line)&&Math.abs(t1.slack-10)<0.01,`at 2:00 "${t0.line}" (${t0.slack} min left); at 2:05 "${t1.line}" (${t1.slack} min left)`);
+  await p.evaluate(()=>go('trip'));await p.click('#goBtn');await p.waitForFunction(()=>view==='answer'&&!document.querySelector('#loadingCard'),null,{timeout:30000});
+  const t2=await p.evaluate(()=>document.querySelector('.screen > p.fine').textContent);
+  pass('Deadline: planning again with "Get answer" starts a new deadline',/2:20/.test(t2),t2);
+  await ctx.close();}
+
+ // 13. The street answer says how long to try and what the backup costs
+ {const {p,ctx}=await open('2026-12-07T14:00:00',{vot:25,walk:15,mode:'car'});const seen=[],bad=[];
+  for(const [area,mins] of [['dumbo',30],['parkslope',15],['wburg',15],['uws',30],['astoria',30],['bushwick',0]]){
+    await answerFor(p,{area,dest:null,dur:2,mins});
+    const r=await p.evaluate(()=>{const r=result,fb=r.fallback;return {best:r.best.id,beMin:r.beMin,fb:fb?{id:fb.id,outlay:fb.outlay}:null,limit:(document.querySelector('.callout .limit')||{}).textContent||'',pay:[...document.querySelectorAll('.rec .stat')].map(x=>x.textContent).find(t=>/You pay/.test(t))||'',money:x=>x};});
+    if(r.best!=='circle'||r.beMin<1||!r.fb)continue;
+    const price=r.fb.outlay<0.5?'free':'$'+Math.round(r.fb.outlay);
+    seen.push(`${area}: "${r.limit}" | ${r.pay}`);
+    if(!new RegExp(`^Try the street for ${Math.round(r.beMin)} min\\. If you don't find a spot, `).test(r.limit)||!r.limit.includes(price))bad.push(`${area}: limit text "${r.limit}" lacks the time or ${price}`);
+    if(r.fb.id==='garage'&&!/the garage is about \$\d+/.test(r.limit))bad.push(`${area}: no garage price`);
+    if(r.fb.id==='garage'&&!r.pay.includes(price))bad.push(`${area}: "You pay" doesn't show the garage price`);}
+  pass('Street answers name the try time and the backup price',seen.length>0&&!bad.length,(bad.length?bad.join('; ')+' | ':'')+seen.join(' || '));
   await ctx.close();}
 
  // 8. Address search: any address or place, with choices as you type

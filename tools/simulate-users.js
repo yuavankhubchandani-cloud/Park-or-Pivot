@@ -123,9 +123,9 @@ const server=http.createServer((req,res)=>{
   // Logic checks on the answer screen against the model's own numbers.
   const checkAnswer=async(screen)=>{
     await answerReady();
-    const r=await p.evaluate(()=>{const r=result;const opt=k=>({na:r[k].na||'',cost:r[k].cost,late:r[k].late,walk:r[k].walk});
+    const r=await p.evaluate(()=>{const r=result;const opt=k=>({na:r[k].na||'',cost:r[k].cost,late:r[k].late,walk:r[k].walk,noTime:!!r[k].noTime,time:r[k].time});
       return {head:document.querySelector('.rec h1').textContent,limit:(document.querySelector('.rec .limit')||{}).textContent||'',text:document.querySelector('.screen').innerText,
-      step:document.querySelector('.screen > p.fine').textContent,best:r.best.id,conflict:r.conflict,fb:r.fallback?r.fallback.id:'none',o:{circle:opt('circle'),garage:opt('garage'),pivot:opt('pivot')},
+      step:document.querySelector('.screen > p.fine').textContent,best:r.best.id,asap:r.asap,conflict:r.conflict,fb:r.fallback?r.fallback.id:'none',o:{circle:opt('circle'),garage:opt('garage'),pivot:opt('pivot')},
       beMin:r.beMin,slack:r.slack,asap:r.asap,search:r.search,W:r.W,area:placeOf().short,when:trip.when,bestRows:document.querySelectorAll('.opt.best').length,hasStart:!!document.querySelector('#startLive'),start:r.ctx.start,end:r.ctx.end};});
     stats.answers++;bump(stats.rec,r.head);stats.recByWhen[r.when]=stats.recByWhen[r.when]||{};bump(stats.recByWhen[r.when],r.best);if(r.conflict)bump(stats.conflicts,r.conflict);
     const avail=Object.entries(r.o).filter(([k,o])=>!o.na);
@@ -140,7 +140,10 @@ const server=http.createServer((req,res)=>{
     if(canTimer!==r.hasStart)note(u,'logic',`${screen}: timer ${r.hasStart?'offered':'missing'} (circling ${r.o.circle.na?'unavailable':'available'}, limit ${r.beMin.toFixed(1)}, conflict ${r.conflict})`);
     if(r.conflict==='late'&&r.beMin>0)note(u,'logic',`${screen}: everything is late but the street still gets ${r.beMin.toFixed(1)} min`);
     // Only options that exist and fit the walk limit may win, and an on-time option beats a late one.
-    if(!r.conflict){const onTime=avail.filter(([k,o])=>!(o.late>0));const minCost=Math.min(...onTime.map(([k,o])=>o.cost));
+    // Circling with no time left to switch to an on-time backup is not a safe option, so it can't be the cheapest one.
+    if(!r.conflict&&r.asap){const fastest=Math.min(...avail.map(([k,o])=>o.time));if(r.o[r.best].time>fastest+0.01)note(u,'logic',`"Now" recommends ${r.best} (${r.o[r.best].time} min) but ${fastest} min is possible`);}
+    if(!r.conflict&&!r.asap){const onTime=avail.filter(([k,o])=>!(o.late>0)&&!o.noTime);
+      if(r.best==='circle'&&r.o.circle.noTime)note(u,'logic','recommends circling with no time to switch to the backup');const minCost=Math.min(...onTime.map(([k,o])=>o.cost));
       if(r.o[r.best].na)note(u,'logic',`recommends ${r.best}, which isn't available: ${r.o[r.best].na}`);
       if(r.o[r.best].walk>r.W)note(u,'logic',`recommends ${r.best} with a ${r.o[r.best].walk} min walk over the ${r.W} min limit`);
       if(r.o[r.best].late>0)note(u,'logic',`recommends ${r.best}, which is late, while an on-time option exists`);
@@ -163,7 +166,7 @@ const server=http.createServer((req,res)=>{
     for(const s of plan.shown){if(!s.b){note(u,'logic',`${screen}: unknown block ${s.txt.slice(0,40)}`);continue;}
       const why=legal(s.b);if(why)note(u,'logic',`${screen}: ${s.b.on} shown but not legal for the whole stay (${why})`);
       if(s.b.u)note(u,'logic',`${screen}: ${s.b.on} shown although a sign there couldn't be read`);
-      if(s.b.p&&s.b.p.length&&!/Part of this block is/.test(s.txt))note(u,'logic',`${screen}: ${s.b.on} has a partial restriction but is shown as wholly legal`);
+      if(s.b.p&&s.b.p.length)note(u,'logic',`${screen}: ${s.b.on} has a restriction on part of its curb but is offered as legal`);
       const w=s.txt.match(/(\d+)-min walk/);if(w&&+w[1]>r.W&&r.conflict!=='coverage')note(u,'logic',`${screen}: block ${s.b.on} is a ${w[1]}-min walk, over the ${r.W} min limit`);}
     if(r.best==='circle'&&!plan.huntShown)note(u,'ux',`${screen}: recommends circling but shows no hunt loop`);
     plan.far.forEach(on=>note(u,'logic',`${screen}: hunt-loop block ${on} is more than 500 m from the destination`));
@@ -218,8 +221,10 @@ const server=http.createServer((req,res)=>{
            if(!first)note(u,'logic','history empty after timer ended');
            else if(!(end==='found'?/Found a spot/:/Stopped searching/).test(first))note(u,'logic',`ended with ${end} but newest trip reads "${first}"`);
            if(end!=='found'&&/Found|Parked|Used a garage/.test(first))note(u,'logic',`newest trip claims parking the user never confirmed: "${first}"`);
-           const after=(await p.evaluate(()=>JSON.parse(localStorage.getItem('pop_history')||'[]'))).length;
-           if(after<Math.min(20,before+1))note(u,'logic','timer outcome not added to history');
+           // The outcome replaces the trip's planned entry: the count stays the same (one trip), and nothing else is lost.
+           const hist=await p.evaluate(()=>JSON.parse(localStorage.getItem('pop_history')||'[]')),after=hist.length;
+           if(after<before||after>Math.min(20,before+1))note(u,'logic',`history went from ${before} to ${after} entries when the timer ended`);
+           if(hist[0]&&hist[0].id&&hist.slice(1).some(x=>x.id===hist[0].id))note(u,'logic','the same trip appears twice in history');
            if(Math.random()<.5){await p.click('.list [data-load]');if(await expectView('answer','open trip'))await checkAnswer('answer-from-history');}
          }
        }
