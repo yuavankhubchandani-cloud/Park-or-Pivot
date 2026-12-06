@@ -10,7 +10,14 @@ Open `index.html` in a browser, or visit the GitHub Pages link for this repo. Lo
 
 ## Using it
 
-Type an address or pick a neighborhood (search, the list, your location or the Map tab, which is Google Maps centered on garages near where you're going), say how long you're staying and when you need to be there, and it shows one recommendation with the time, what you pay and the walk, a Google map, and nearby garages; "See all options" has the side-by-side comparison. Start the search timer when you begin looking: it tells you when to stop, and logging "Found a spot" teaches it your real search times. The app follows your device's light or dark setting and never plays sound (time's up is a vibration and a silent notification).
+Type an address or pick a neighborhood, say how long you're staying and when you need to be there, and the answer screen shows:
+
+- **A street-difficulty map.** Every block face from NYC's sign data drawn over Google Maps in green, yellow or red (an estimate from the neighborhood's search time and the block's meter, time limit and street type), gray where parking is banned right now.
+- **One recommendation** with the time, what you pay and the walk.
+- **When to pivot.** The minute to stop circling and why (it would cost more than the backup, or make you late), the chance you're parked by then (a simulation), when you need to be there, and a chart of circling cost against the backup.
+- **Compare your options.** Street, garage and farther out side by side: time to parked, what you pay, walk, ticket risk, on time and true cost.
+
+Start the search timer when you begin looking: it tells you when to stop and why, and logging "Found a spot" teaches it your real search times. The **Trips** tab adds up time saved, value saved and search driving avoided (minutes, miles, CO₂), with an "Add sample trips (demo)" button labeled as sample data. The **Insights** tab links the app to our research question: modeled search driving with and without the app across 1,056 simulated trips, search time by neighborhood, the meter-vs-garage price gap, how much curb allows no parking at 6pm (from the sign data), and what it means for NYC policy. The **Map** tab shows the same difficulty colors for any neighborhood, with a switch to turn them off. The app follows your device's light or dark setting and never plays sound.
 
 ## The promise
 
@@ -25,15 +32,24 @@ Street rules come from NYC DOT's public "Parking Regulation Locations and Signs"
 
 ## How it decides
 
-For each option it adds up: money you pay, your time (default $25/hour, change it in settings), the chance of a ticket ($65 meter, $115 double-parking), and a penalty for being late. Lowest wins. The circling limit is the minute at which circling costs more than the recommended alternative, or the minute you'd be late, whichever comes first.
+- **Street legality for the whole stay.** Every block face is checked minute by minute from now until you leave, against NYC DOT's sign records: no-parking periods, street cleaning (lifted only on NYC DOT's official suspension days, `data/asp.json`) and meter or time limits. A block that stops being legal before you leave is left out, with the reason. Rules are combined across all signs on a face, so a restriction anywhere counts against the whole face. Faces where part of the curb is a bus stop, no-standing zone, loading zone or permit space are labeled "part of this block is…", and faces with a sign we couldn't read are never recommended.
+- **Real walking times.** Walks from each block and garage to your exact address are street routes from OpenStreetMap (OSRM, with Valhalla as a backup). If both are down, the app uses a straight line ×1.3 and labels it an estimate.
+- **Only real options.** Street options need a verified legal block within your walking limit; garages need a real location (a SpotHero listing located by address, or an active NYC DCWP garage license, `data/garages.json`) within your walking limit. If nothing fits, the app says so. Addresses far from the 22 neighborhoods we've studied get no recommendation, only what the city's records show nearby.
+- **Deadline.** Time = finding a spot (estimate) + the routed walk, or getting into the garage + the walk. If no option makes the deadline, the app says so and names the quickest, with no extra search time.
+- **Lowest total wins** among on-time options: money (estimates), your time (default $25/hour), ticket risk (estimate) and a lateness penalty. The search limit is the minute circling costs more than the backup, or the minute the backup would stop being on time.
+- **Delivery mode is switched off** until NYC loading rules and vehicle eligibility are modeled.
 
-Search times are estimates from published averages and our interviews, and improve as you log your own trips with the timer. Garage prices are SpotHero "from" rates (December 2026) in nine neighborhoods, estimates elsewhere.
+Verified: street rules, street-cleaning suspensions, garage locations. Estimates: search times, garage prices for your stay, ticket risk. Unknown: whether any space is open right now.
 
 ## Files
 
 - `index.html` — the whole app, one file, no build step
 - `tools/simulate-users.js` — drives 100 randomized users through the app with Playwright and reports errors, overflow and contradictions. Set up once with `npm install --no-save playwright && npx playwright install chromium-headless-shell`, then run `node tools/simulate-users.js` (it serves the page itself; pass a number to change the user count)
 - `tools/build-blocks.js` — downloads every NYC parking sign and rebuilds `data/tiles/` (run it to refresh the street rules)
+- `tools/build-insights.js` — summarizes the sign tiles into `data/insights.json` (curb open at 9am and 6pm per neighborhood) for the Insights tab; run it after `build-blocks.js`
+- `tools/build-garages.js` — rebuilds `data/garages.json` (SpotHero-listed garages located by exact building number, plus NYC DCWP active garage licenses)
+- `tools/build-asp.js` — rebuilds `data/asp.json` from NYC DOT's alternate side parking suspension calendars
+- `tools/regression.js` — accuracy regression tests (200 Central Park W, Financial District, Midtown 9 hr from 5:45am, 1 Aviation Rd, Bushwick 5-min walk, delivery mode, deadline, address search); needs the internet
 - `tools/tune-model.js` — runs 3,000 random trips through the model and prints the recommendation split
 
 ## Team

@@ -1,1 +1,1 @@
-{"tile":"3377_-4636","blocks":[{"on":"Mayberry Promenade","from":"Arden Ave","to":"Mayberry Promenade","side":"S","lat":40.52764,"lng":-74.16006,"r":[["ban",127,1200,1440,0],["ban",127,0,480,0]]}]}
+{"tile":"3377_-4636","blocks":[{"on":"Mayberry Promenade","from":"Arden Ave","to":"Mayberry Promenade","side":"S","lat":40.52764,"lng":-74.16006,"r":[["ban",127,1200,1440,0],["ban",127,0,480,0]],"p":["No standing anytime"]}]}

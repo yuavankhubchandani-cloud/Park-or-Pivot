@@ -21,7 +21,8 @@ const LCC=(()=>{const a=6378137,f=1/298.257222101,e=Math.sqrt(2*f-f*f),D=Math.PI
       return [p/D,(th/n+l0)/D];}};})();
 
 // ---------- Sign wording -> rules ----------
-// A rule is [kind, dayMask, startMin, endMin, maxHours]. kind: "ban" (cars may not park), "meter" (pay, max hours),
+// A rule is [kind, dayMask, startMin, endMin, maxHours]. kind: "ban" (cars may not park), "asp" (street cleaning: a ban
+// that is lifted on the city's suspension days), "meter" (pay, max hours),
 // "limit" (free, max hours), "anytime" (never), "local" (a short stretch only: bus stop, hotel, taxi...).
 const DAYS=['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
 const ABBR={SUN:0,MON:1,TUE:2,TUES:2,WED:3,THU:4,THUR:4,THURS:4,FRI:5,SAT:6};
@@ -54,6 +55,10 @@ function schedule(text){
 const SKIP=/PANEL|LOCATOR|METERS ARE NOT IN EFFECT|DESCRIPTION NOT AVAILABLE|^SEE |PAY-BY|PAY BY|MUNI-METER|MUNI METER|TOW-AWAY ZONE$|BLANK|NIGHT REGULATION|ANGLE PARKING|90 DEG PARKING|OPEN STREETS|IDLING|E-SCOOTER|PARKNYC|BUS RIDER|OTHER TIMES|GROUP RIDING|^F L E O$/;
 // Signs that cover only a short stretch of the curb (a bus stop, a loading bay, a stand): they don't decide the whole block.
 const LOCAL=/BUS STOP|HOTEL|TAXI|AUTHORIZED|\bAVO\b|AMBULETTE|DIPLOMAT|CONSUL|POLICE|FIRE|AMBULANCE|DOE |DEPT OF EDUCATION|DEPARTMENT|LOADING ZONE|LOADING ONLY|\bNLZ\b|BUS LAYOVER|BUS LANE|CAR SHARE|CARSHARE|ELECTRIC VEHICLE|EV CHARGING|BIKE|CITI BIKE|DISABILITY|HANDICAP|PERMIT|MEDICAL|DOCTOR|CLERGY|PRESS|OFFICIAL|GOVERNMENT|FDNY|NYPD|DOT VEHICLES|HOSPITAL|FUNERAL|VENDOR|FOR-HIRE|\bFHV\b|FARMERS MARKET|HARD HAT|TEMPORARY CONSTRUCTION|STADIUM EVENT/;
+// What a short-stretch sign reserves, for the "part of this block is restricted" note.
+function localLabel(t){return /BUS STOP|BUS LAYOVER|BUS LANE/.test(t)?'Bus stop':/LOADING/.test(t)?'Loading zone':/HOTEL|TAXI|FOR-HIRE|FHV/.test(t)?'Taxi or hotel stand':
+  /AMBULETTE|AMBULANCE|HOSPITAL|MEDICAL|DOCTOR|DISABILITY|HANDICAP/.test(t)?'Medical or disability parking':/CAR ?SHARE|ELECTRIC|EV CHARGING/.test(t)?'Car share or EV charging':
+  /BIKE/.test(t)?'Bike parking':'Permit or official parking';}
 function parseSign(raw){
   const t=(raw||'').toUpperCase().replace(/\(SUPERSEDE[SD][^)]*\)/g,'').replace(/<-*>|-+>|<-+/g,' ').replace(/(\d)\s*([AP])\s+M\b/g,'$1$2M')
     .replace(/\b(\d{1,2}(?::\d\d)?)\s*-\s*(\d{1,2}(?::\d\d)?)\s*(AM|PM)\b/g,(m,a,b,mer)=>{ // "1-7PM": the start borrows the end's AM/PM unless that puts it after the end
@@ -62,11 +67,11 @@ function parseSign(raw){
     .replace(/\s+/g,' ').trim();
   if(!t||SKIP.test(t))return {skip:true};
   const local=LOCAL.test(t)&&!/SANITATION BROOM/.test(t);
-  if(/ANYTIME/.test(t)&&/NO (PARKING|STANDING|STOPPING)/.test(t))return {rule:[local?'local':'anytime',ALL,0,1440,0]};
+  if(/ANYTIME/.test(t)&&/NO (PARKING|STANDING|STOPPING)/.test(t))return {rule:[local?'local':'anytime',ALL,0,1440,0],part:local?localLabel(t):`No ${/STOPPING/.test(t)?'stopping':/STANDING/.test(t)?'standing':'parking'} anytime`};
   const sch=schedule(t);
   const hmp=t.match(/(\d+)\s*(?:HMP|HOUR METERED|HR METERED)/), hr=t.match(/(\d+)\s*(?:HOUR|HR)S? PARKING|(\d+)\s*HP\b/);
   const commercial=/COMMERCIAL VEHICLES ONLY|TRUCK(?:S)? LOADING ONLY|TRUCK LOADING|EXCEPT TRUCKS/.test(t);
-  if(local)return {rule:['local',ALL,0,1440,0]};
+  if(local)return {rule:['local',ALL,0,1440,0],part:localLabel(t)};
   if(!sch){
     // Days but no hours, e.g. seasonal beach signs "NO PARKING MAY 15 - SEPT 30 SATURDAY SUNDAY": treat as all day on those days,
     // all year. That is the cautious reading: we may skip a block we didn't need to, but never send someone to a ticket.
@@ -75,7 +80,7 @@ function parseSign(raw){
     return {unparsed:true};}
   if(hmp&&!commercial)return {rules:sch.map(s=>['meter',...s,+hmp[1]])};
   if(commercial)return {rules:sch.map(s=>['ban',...s,0])};
-  if(/NO (PARKING|STANDING|STOPPING)/.test(t))return {rules:sch.map(s=>['ban',...s,0])};
+  if(/NO (PARKING|STANDING|STOPPING)/.test(t))return {rules:sch.map(s=>[/SANITATION|BROOM/.test(t)?'asp':'ban',...s,0])};
   if(hr)return {rules:sch.map(s=>['limit',...s,+(hr[1]||hr[2])])};
   return {unparsed:true};}
 
@@ -90,8 +95,9 @@ async function fetchAll(){
   const rows=[];const PAGE=50000;
   for(let offset=0;;offset+=PAGE){
     const q=new URLSearchParams({$select:'on_street,from_street,to_street,side_of_street,sign_description,sign_x_coord,sign_y_coord',$where:"record_type='Current'",$order:':id',$limit:String(PAGE),$offset:String(offset)});
-    const res=await fetch(`${API}?${q}`,{headers:{'User-Agent':'park-or-pivot-build'}});
-    if(!res.ok)throw new Error(`HTTP ${res.status} at offset ${offset}`);
+    let res=null;for(let i=0;i<6;i++){res=await fetch(`${API}?${q}`,{headers:{'User-Agent':'park-or-pivot-build'}}).catch(()=>null);
+      if(res&&res.ok)break;await new Promise(r=>setTimeout(r,5000*(i+1)));}   // NYC Open Data sometimes answers 503: wait and retry
+    if(!res||!res.ok)throw new Error(`HTTP ${res&&res.status} at offset ${offset}`);
     const page=await res.json();rows.push(...page);process.stderr.write(`${rows.length} signs\r`);
     if(page.length<PAGE)break;}
   return rows;}
@@ -100,30 +106,33 @@ const TLAT=0.012,TLNG=0.016;
 function tileKey(lat,lng){return `${Math.floor(lat/TLAT)}_${Math.floor(lng/TLNG)}`;}
 async function main(){
   const outDir=path.join(ROOT,'data','tiles');fs.mkdirSync(outDir,{recursive:true});
-  for(const f of fs.readdirSync(outDir))fs.unlinkSync(path.join(outDir,f));
-  const rows=await fetchAll();const faces={};
-  const tally={signs:0,skip:0,parsed:0,unparsed:0},unparsed={};
+  const rows=await fetchAll();const faces={};   // download everything first: the old tiles are only replaced after a full download
+  const tally={signs:0,skip:0,parsed:0,unparsed:0},unparsed={},unreadable={};
   for(const r of rows){
     if(!r.on_street||!r.sign_x_coord)continue;tally.signs++;
     const p=parseSign(r.sign_description);
     if(p.skip){tally.skip++;continue;}
-    if(p.unparsed){tally.unparsed++;const k=(r.sign_description||'').replace(/\(SUPERSEDES[^)]*\)/g,'').slice(0,80);unparsed[k]=(unparsed[k]||0)+1;continue;}
+    if(p.unparsed){tally.unparsed++;const fk=[r.on_street,r.from_street,r.to_street,r.side_of_street].join('|');(unreadable[fk]=(unreadable[fk]||0)+1);const k=(r.sign_description||'').replace(/\(SUPERSEDES[^)]*\)/g,'').slice(0,80);unparsed[k]=(unparsed[k]||0)+1;continue;}
     tally.parsed++;
     const key=[r.on_street,r.from_street,r.to_street,r.side_of_street].join('|');
-    const f=faces[key]||(faces[key]={on:street(r.on_street),from:street(r.from_street),to:street(r.to_street),side:r.side_of_street||'',xs:0,ys:0,n:0,rules:new Map()});
+    const f=faces[key]||(faces[key]={on:street(r.on_street),from:street(r.from_street),to:street(r.to_street),side:r.side_of_street||'',xs:0,ys:0,n:0,rules:new Map(),part:new Set(),unp:0});
     f.xs+=+r.sign_x_coord;f.ys+=+r.sign_y_coord;f.n++;
     for(const rule of p.rules||[p.rule])f.rules.set(rule.join(','),rule);
+    if(p.part)f.part.add(p.part);
   }
   const tiles={};let kept=0;
-  for(const f of Object.values(faces)){
+  for(const [key,f] of Object.entries(faces)){
     const rules=[...f.rules.values()];
-    if(!rules.some(r=>r[0]==='meter'||r[0]==='limit'||r[0]==='ban'))continue;   // never parkable, or only short-stretch signs
+    if(!rules.some(r=>r[0]==='meter'||r[0]==='limit'||r[0]==='ban'||r[0]==='asp'))continue;   // never parkable, or only short-stretch signs
     const [lat,lng]=LCC.toLatLng(f.xs/f.n,f.ys/f.n);
     if(!(lat>40.4&&lat<41&&lng>-74.3&&lng<-73.6))continue;                       // drop records with broken coordinates
-    (tiles[tileKey(lat,lng)]||(tiles[tileKey(lat,lng)]=[])).push({on:f.on,from:f.from,to:f.to,side:f.side,lat:+lat.toFixed(5),lng:+lng.toFixed(5),r:rules.filter(r=>r[0]!=='local'&&r[0]!=='anytime')});
+    (tiles[tileKey(lat,lng)]||(tiles[tileKey(lat,lng)]=[])).push({on:f.on,from:f.from,to:f.to,side:f.side,lat:+lat.toFixed(5),lng:+lng.toFixed(5),r:rules.filter(r=>r[0]!=='local'&&r[0]!=='anytime'),
+      // p: restrictions that cover only part of the curb (we can't tell which part), u: signs here we couldn't read
+      ...(f.part.size?{p:[...f.part]}:{}),...(unreadable[key]?{u:unreadable[key]}:{})});
     kept++;
   }
   const built=new Date().toISOString().slice(0,10);
+  for(const f of fs.readdirSync(outDir))fs.unlinkSync(path.join(outDir,f));
   for(const [k,blocks] of Object.entries(tiles))fs.writeFileSync(path.join(outDir,`${k}.json`),JSON.stringify({tile:k,blocks}));
   fs.writeFileSync(path.join(outDir,'index.json'),JSON.stringify({built,source:'NYC DOT Parking Regulation Locations and Signs (NYC Open Data nfid-uabd)',tlat:TLAT,tlng:TLNG,tiles:Object.keys(tiles).sort()}));
   const used=tally.signs-tally.skip;

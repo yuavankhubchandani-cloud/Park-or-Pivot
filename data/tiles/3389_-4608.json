@@ -1,1 +1,1 @@
-{"tile":"3389_-4608","blocks":[{"on":"Merrick Blvd","from":"Hook Creek Blvd","to":"243rd St","side":"N","lat":40.67416,"lng":-73.72755,"r":[["ban",4,180,360,0]]}]}
+{"tile":"3389_-4608","blocks":[{"on":"Merrick Blvd","from":"Hook Creek Blvd","to":"243rd St","side":"N","lat":40.67416,"lng":-73.72755,"r":[["asp",4,180,360,0]],"p":["Loading zone","Bus stop"]}]}

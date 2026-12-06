@@ -17,9 +17,11 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const phones=[{w:320,h:568},{w:360,h:740},{w:375,h:667},{w:390,h:844},{w:414,h:896},{w:430,h:932},{w:768,h:1024},{w:1280,h:800}];
 const AREAS=["astoria","bushwick","chelsea","chinatown","dumbo","evillage","fidi","flatiron","flushing","fordham","harlem","hellsk","jackson","midtown","parkslope","stgeorge","tribeca","ues","uws","village","wash","wburg"];
-const HEAD={circle:"Keep circling",garage:"Take the garage",pivot:"Park farther, walk in"}, HEAD_DELIVERY={circle:"Hunt for a loading zone",garage:"Double-park and go",pivot:"Park a block out, carry in"};
+const HEAD={circle:"Keep circling",garage:"Take the garage",pivot:"Park farther, walk in"};
+// The official street-cleaning suspension days, for the independent legality check below.
+const ASP=new Set(JSON.parse(fs.readFileSync(path.join(__dirname,'..','data','asp.json'),'utf8')).dates);
 const findings=[];
-const stats={sessions:0,answers:0,plans:0,blocksChecked:0,noStreet:0,rec:{},recByWhen:{},timers:0,timesUp:0,limitNone:0,noWalk:0,screensSeen:{}};
+const stats={sessions:0,answers:0,plans:0,blocksChecked:0,noStreet:0,conflicts:{},rec:{},recByWhen:{},timers:0,timesUp:0,limitNone:0,noWalk:0,screensSeen:{}};
 const note=(user,kind,msg)=>findings.push({user,kind,msg});
 const bump=(o,k)=>{o[k]=(o[k]||0)+1;};
 
@@ -93,7 +95,7 @@ const server=http.createServer((req,res)=>{
       const addr=rnd(Object.keys(GEO));await p.fill('#q',addr);
       const ok=await p.waitForSelector('[data-addr]',{timeout:3000}).catch(()=>null);
       if(!ok)note(u,'ux',`address "${addr}" showed no results`);
-      else{const label=await p.$eval('[data-addr] b',e=>e.textContent);await p.click('[data-addr]');
+      else{const label=await p.$eval('[data-addr] .addr-title',e=>e.textContent);await p.click('[data-addr]');
         if(await expectView('trip','pick an address')){const h=await p.$eval('.screen h2',e=>e.textContent);if(h!==label)note(u,'ux',`picked "${label}" but trip screen says "${h}"`);stats.addresses=(stats.addresses||0)+1;}}
     } else if(how<.72){ // search
       const id=rnd(AREAS);const name=await p.evaluate(id=>AREAS.find(a=>a.id===id).name,id);
@@ -111,49 +113,64 @@ const server=http.createServer((req,res)=>{
     if(sel[0]!==dur||sel[1]!==mins||sel[2]!==2)note(u,'logic',`chips picked ${dur}/${mins} but trip is ${sel[0]}/${sel[1]} with ${sel[2]} highlighted`);
     await p.click('#goBtn');
     if(!await expectView('answer','Show my best option'))return null;
-    await p.waitForTimeout(80);await check('answer');
-    if(Math.random()<.1){await p.click('.backlink[data-go=trip]');await expectView('trip','Edit trip');await p.click('#goBtn');await expectView('answer','Show my best option again');}
+    await answerReady();await check('answer');
+    if(Math.random()<.1){await p.click('.backlink[data-go=trip]');await expectView('trip','Edit trip');await p.click('#goBtn');await expectView('answer','Show my best option again');await answerReady();}
     return checkAnswer('answer');
   };
 
+  // The answer appears only after sign records and walking routes are checked.
+  const answerReady=()=>p.waitForFunction(()=>view!=='answer'||(!document.querySelector('#loadingCard')&&document.querySelector('.rec')),null,{timeout:15000}).catch(()=>note(u,'ux','answer never finished loading'));
   // Logic checks on the answer screen against the model's own numbers.
   const checkAnswer=async(screen)=>{
-    const r=await p.evaluate(()=>{const r=result;return {head:document.querySelector('.rec h1').textContent,limit:(document.querySelector('.rec .limit')||{}).textContent||'',
-      step:document.querySelector('.screen > p.fine').textContent,best:r.best.id,costs:{circle:r.circle.cost,garage:r.garage.cost,pivot:r.pivot.cost},late:{circle:r.circle.late,garage:r.garage.late,pivot:r.pivot.late},
-      beMin:r.beMin,slack:r.slack,search:r.search,allowed:r.pivot.allowed,delivery:!!r.delivery,noStreet:!!r.noStreet,area:placeOf().short,when:trip.when,bestRows:document.querySelectorAll('.opt.best').length,hasStart:!!document.querySelector('#startLive')};});
-    stats.answers++;bump(stats.rec,r.head);stats.recByWhen[r.when]=stats.recByWhen[r.when]||{};bump(stats.recByWhen[r.when],r.best);
-    if(r.allowed===false)stats.noWalk++;
+    await answerReady();
+    const r=await p.evaluate(()=>{const r=result;const opt=k=>({na:r[k].na||'',cost:r[k].cost,late:r[k].late,walk:r[k].walk});
+      return {head:document.querySelector('.rec h1').textContent,limit:(document.querySelector('.rec .limit')||{}).textContent||'',text:document.querySelector('.screen').innerText,
+      step:document.querySelector('.screen > p.fine').textContent,best:r.best.id,conflict:r.conflict,fb:r.fallback?r.fallback.id:'none',o:{circle:opt('circle'),garage:opt('garage'),pivot:opt('pivot')},
+      beMin:r.beMin,slack:r.slack,asap:r.asap,search:r.search,W:r.W,area:placeOf().short,when:trip.when,bestRows:document.querySelectorAll('.opt.best').length,hasStart:!!document.querySelector('#startLive'),start:r.ctx.start,end:r.ctx.end};});
+    stats.answers++;bump(stats.rec,r.head);stats.recByWhen[r.when]=stats.recByWhen[r.when]||{};bump(stats.recByWhen[r.when],r.best);if(r.conflict)bump(stats.conflicts,r.conflict);
+    const avail=Object.entries(r.o).filter(([k,o])=>!o.na);
+    if(r.o.pivot.na)stats.noWalk++;
     if(!r.limit)stats.limitNone++;
-    const want=(r.delivery?HEAD_DELIVERY:HEAD)[r.best];
-    if(r.head!==want)note(u,'logic',`${screen}: headline "${r.head}" but model picked ${r.best}`);
+    if(!r.conflict&&r.head!==HEAD[r.best])note(u,'logic',`${screen}: headline "${r.head}" but model picked ${r.best}`);
+    if(r.conflict==='late'&&!/No option gets you there by/.test(r.text))note(u,'logic',`${screen}: every option is late but the answer doesn't say so`);
+    if(/double.?park/i.test(r.text))note(u,'logic',`${screen}: mentions double-parking`);
     if(!r.step.includes(r.area))note(u,'ux',`${screen}: step line "${r.step}" doesn't name ${r.area}`);
-    if(r.bestRows!==1)note(u,'ux',`${screen}: ${r.bestRows} options marked best in Compare`);
-    if(!r.hasStart)note(u,'ux',`${screen}: no way to start the timer`);
-    const minCost=Math.min(r.costs.circle,r.costs.garage,r.allowed===false?1e9:r.costs.pivot);
-    if(r.costs[r.best]-minCost>6.01&&!(r.best==='garage'&&r.late.circle>0)&&!r.noStreet)note(u,'logic',`best ${r.best} costs ${r.costs[r.best].toFixed(1)} but min is ${minCost.toFixed(1)}`);
-    if(r.best==='pivot'&&r.allowed===false)note(u,'logic','recommends walk-in but the walk is over the max-walk setting');
-    if(!r.delivery&&r.best==='circle'&&r.late.circle>0&&r.slack>0)note(u,'logic',`recommends circling while circling is ${r.late.circle.toFixed(0)} min late (slack ${r.slack})`);
+    if((!r.conflict||r.conflict==='late')&&r.bestRows!==1)note(u,'ux',`${screen}: ${r.bestRows} options marked best in Compare`);
+    const canTimer=!r.conflict&&!r.o.circle.na&&r.beMin>=1;
+    if(canTimer!==r.hasStart)note(u,'logic',`${screen}: timer ${r.hasStart?'offered':'missing'} (circling ${r.o.circle.na?'unavailable':'available'}, limit ${r.beMin.toFixed(1)}, conflict ${r.conflict})`);
+    if(r.conflict==='late'&&r.beMin>0)note(u,'logic',`${screen}: everything is late but the street still gets ${r.beMin.toFixed(1)} min`);
+    // Only options that exist and fit the walk limit may win, and an on-time option beats a late one.
+    if(!r.conflict){const onTime=avail.filter(([k,o])=>!(o.late>0));const minCost=Math.min(...onTime.map(([k,o])=>o.cost));
+      if(r.o[r.best].na)note(u,'logic',`recommends ${r.best}, which isn't available: ${r.o[r.best].na}`);
+      if(r.o[r.best].walk>r.W)note(u,'logic',`recommends ${r.best} with a ${r.o[r.best].walk} min walk over the ${r.W} min limit`);
+      if(r.o[r.best].late>0)note(u,'logic',`recommends ${r.best}, which is late, while an on-time option exists`);
+      if(r.o[r.best].cost-minCost>0.01)note(u,'logic',`best ${r.best} costs ${r.o[r.best].cost.toFixed(1)} but the cheapest on-time option is ${minCost.toFixed(1)}`);}
+    avail.forEach(([k,o])=>{if(o.walk>r.W)note(u,'logic',`${k} offered with a ${o.walk} min walk over the ${r.W} min limit`);});
     if(r.beMin>45)note(u,'logic',`limit ${r.beMin.toFixed(0)} min is over the 45 min cap`);
-    if(r.noStreet)stats.noStreet++;
-    // Street plan: every block shown must really be legal at the arrival time (checked here against the raw rules, not the app's own code).
-    if(!r.delivery){
-      await p.waitForFunction(()=>[...document.querySelectorAll('[data-plan-slot]')].every(el=>el.children.length),null,{timeout:4000}).catch(()=>note(u,'ux',`${screen}: street plan never loaded`));
-      const plan=await p.evaluate(()=>{const P=placeOf(),data=blockReady[pointKey(P)];if(!data)return {missing:true};
-        const arrive=Date.now()+(trip.mins||0)*60000,d=new Date(arrive),dow=d.getDay(),min=d.getHours()*60+d.getMinutes();
-        const shown=[...document.querySelectorAll('[data-plan] a.item')].map(a=>[+a.dataset.bi,a.textContent]);
-        const bad=[];for(const [bi,txt] of shown){const b=data.blocks[bi];
-          if(!b){bad.push('unknown block '+txt.slice(0,40));continue;}
-          if(b.r.some(r=>r[0]==='ban'&&(r[1]>>dow&1)&&min>=r[2]&&min<r[3]))bad.push('illegal at arrival: '+txt.slice(0,50));}
-        const far=[...document.querySelectorAll('[data-plan="hunt"] a.item')].map(a=>data.blocks[+a.dataset.bi]).filter(b=>b&&Math.hypot((b.lat-P.lat)*111000,(b.lng-P.lng)*84200)>500).map(b=>b.on);
-        return {n:shown.length,bad,far,best:result.best.id,huntShown:!!document.querySelector('[data-plan="hunt"]')};});
-      if(plan.missing)note(u,'ux',`${screen}: street data not loaded`);
-      else{stats.plans++;stats.blocksChecked+=plan.n;plan.bad.forEach(b=>note(u,'logic',`${screen}: ${b}`));
-        if(plan.best==='circle'&&!plan.huntShown)note(u,'ux',`${screen}: recommends circling but shows no hunt loop`);
-        plan.far.forEach(on=>note(u,'logic',`${screen}: hunt-loop block ${on} is more than 500 m from the destination`));}
-    }
-    if(!r.delivery&&r.best==='pivot'&&!/farther out/.test(r.limit))note(u,'ux',`recommends walk-in, but the limit line reads "${r.limit}" (limit was worked out against walking in)`);
-    if(!r.delivery&&r.best==='circle'&&!/garage/i.test(r.limit))note(u,'ux',`recommends circling, but the limit line reads "${r.limit}"`);
-    if(!r.delivery&&r.best==='garage'&&r.limit&&r.beMin>=r.search)note(u,'ux',`garage answer offers a ${Math.round(r.beMin)} min street limit, longer than the ${r.search} min expected search`);
+    if(r.o.circle.na)stats.noStreet++;
+    // Every block shown must be legal for the whole stay, re-checked here against the raw rules (not the app's code):
+    // no-parking periods, street cleaning (unless the city suspended it that day) and meter/time limits.
+    const plan=await p.evaluate(()=>{const ctx=result.ctx,P=ctx.P;
+      const shown=[...document.querySelectorAll('[data-plan] a.item')].map(a=>({bi:+a.dataset.bi,txt:a.textContent,b:ctx.blocks[+a.dataset.bi]}));
+      const far=[...document.querySelectorAll('[data-plan="hunt"] a.item')].map(a=>ctx.blocks[+a.dataset.bi]).filter(b=>b&&Math.hypot((b.lat-P.lat)*111000,(b.lng-P.lng)*84200)>500).map(b=>b.on);
+      return {shown,far,huntShown:!!document.querySelector('[data-plan="hunt"]')};});
+    const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const legal=b=>{const runs={};for(let t=r.start;t<r.end;t+=60000){const d=new Date(t),dow=d.getDay(),min=d.getHours()*60+d.getMinutes();
+      for(let i=0;i<b.r.length;i++){const x=b.r[i];if(!((x[1]>>dow&1)&&min>=x[2]&&min<x[3])){runs[i]=0;continue;}
+        if(x[0]==='ban')return 'no parking';if(x[0]==='asp'&&!ASP.has(ymd(d)))return 'street cleaning';
+        if(x[4]){runs[i]=(runs[i]||0)+1;if(runs[i]>x[4]*60)return x[4]+'-hr limit';}}}return '';};
+    stats.plans++;stats.blocksChecked+=plan.shown.length;
+    for(const s of plan.shown){if(!s.b){note(u,'logic',`${screen}: unknown block ${s.txt.slice(0,40)}`);continue;}
+      const why=legal(s.b);if(why)note(u,'logic',`${screen}: ${s.b.on} shown but not legal for the whole stay (${why})`);
+      if(s.b.u)note(u,'logic',`${screen}: ${s.b.on} shown although a sign there couldn't be read`);
+      if(s.b.p&&s.b.p.length&&!/Part of this block is/.test(s.txt))note(u,'logic',`${screen}: ${s.b.on} has a partial restriction but is shown as wholly legal`);
+      const w=s.txt.match(/(\d+)-min walk/);if(w&&+w[1]>r.W&&r.conflict!=='coverage')note(u,'logic',`${screen}: block ${s.b.on} is a ${w[1]}-min walk, over the ${r.W} min limit`);}
+    if(r.best==='circle'&&!plan.huntShown)note(u,'ux',`${screen}: recommends circling but shows no hunt loop`);
+    plan.far.forEach(on=>note(u,'logic',`${screen}: hunt-loop block ${on} is more than 500 m from the destination`));
+    if(!r.conflict){
+      if(r.best==='pivot'&&r.limit&&!/farther out/.test(r.limit))note(u,'ux',`recommends walk-in, but the limit line reads "${r.limit}"`);
+      if(r.best==='circle'&&r.limit&&!(r.fb==='garage'?/garage/i:r.fb==='pivot'?/farther out/:/late/).test(r.limit))note(u,'ux',`recommends circling with ${r.fb} as backup, but the limit line reads "${r.limit}"`);
+      if(r.best==='garage'&&r.limit&&r.beMin>=r.search)note(u,'ux',`garage answer offers a ${Math.round(r.beMin)} min street limit, longer than the ${r.search} min expected search`);}
     return r;
   };
 
@@ -166,7 +183,7 @@ const server=http.createServer((req,res)=>{
      if(Math.random()<.5){await p.fill('#vot',String(rnd([5,10,15,25,40,60,100,200,0,-5,999,''])));await p.click('h1');
        const vot=await p.evaluate(()=>settings.vot);if(!(vot>=5&&vot<=200))note(u,'logic',`value of time saved as ${vot}`);}
      if(Math.random()<.5)await p.click(`[data-set=walk] button[data-v="${rnd([5,10,15,20])}"]`);
-     if(Math.random()<.2)await p.click('[data-set=mode] button[data-v=delivery]');
+     if(await p.$('[data-set=mode]'))note(u,'logic','delivery mode is still offered in settings');
      if(Math.random()<.1)await p.click('#forgetBtn');
      await p.click('#settingsBtn');await expectView('where','settings button again');
    }
@@ -174,9 +191,9 @@ const server=http.createServer((req,res)=>{
    for(let t=0;t<trips;t++){
      const r=await planTrip(); if(!r)break;
      // look around the answer
-     if(Math.random()<.4){await p.click('details.how summary');await p.waitForTimeout(60);await check('answer-why');}
+     if(Math.random()<.4&&await p.$('details.how summary')){await p.click('details.how summary');await p.waitForTimeout(60);await check('answer-why');}
      if(Math.random()<.3){await p.click('#shareBtn');await p.waitForTimeout(60);}
-     if(Math.random()<.6){
+     if(Math.random()<.6&&r.hasStart){
        await p.click('#startLive');if(!await expectView('timer','start timer'))continue;stats.timers++;
        await p.waitForTimeout(ri(200,1200));await check('timer');
        const lim=await p.evaluate(()=>[Math.round(Math.max(1,live.beMin)),document.querySelector('#limitNote').textContent,document.querySelector('#liveMsg').textContent]);
@@ -185,7 +202,7 @@ const server=http.createServer((req,res)=>{
        if(Math.random()<.4){ // jump the clock past the limit
          await p.evaluate(()=>{live.t0-=(Math.max(1,live.beMin)+1)*60000;});await p.waitForTimeout(1100);
          const m=await p.$eval('#liveMsg',e=>e.textContent);if(!/Time's up/.test(m))note(u,'logic',`past the limit but timer says "${m}"`);else stats.timesUp++;
-         const walkIn=r.best==='pivot'&&!r.delivery;if(walkIn!==/farther out/.test(m))note(u,'ux',`timer fallback "${m}" doesn't match the ${r.best} answer`);
+         if((r.fb==='pivot')!==/farther out/.test(m))note(u,'ux',`timer fallback "${m}" doesn't match the ${r.fb} backup`);
        }
        if(Math.random()<.3){await p.click(`#tabs [data-go=${rnd(['where','map','history'])}]`);await p.waitForTimeout(60);await check('elsewhere-live');
          if(!await p.isVisible('#livePill'))note(u,'ux','timer running but no pill to get back to it');
@@ -199,7 +216,8 @@ const server=http.createServer((req,res)=>{
          if(await expectView('history',`end timer (${end})`)){await check('history');
            const first=await p.$eval('.list [data-load]',e=>e.textContent).catch(()=>'');
            if(!first)note(u,'logic','history empty after timer ended');
-           else if(!(end==='found'?/Found a spot/:r.best==='pivot'&&!r.delivery?/Parked farther out/:/Used a garage/).test(first))note(u,'logic',`ended with ${end} but newest trip reads "${first}"`);
+           else if(!(end==='found'?/Found a spot/:/Stopped searching/).test(first))note(u,'logic',`ended with ${end} but newest trip reads "${first}"`);
+           if(end!=='found'&&/Found|Parked|Used a garage/.test(first))note(u,'logic',`newest trip claims parking the user never confirmed: "${first}"`);
            const after=(await p.evaluate(()=>JSON.parse(localStorage.getItem('pop_history')||'[]'))).length;
            if(after<Math.min(20,before+1))note(u,'logic','timer outcome not added to history');
            if(Math.random()<.5){await p.click('.list [data-load]');if(await expectView('answer','open trip'))await checkAnswer('answer-from-history');}

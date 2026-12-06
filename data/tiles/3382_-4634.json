@@ -1,1 +1,1 @@
-{"tile":"3382_-4634","blocks":[{"on":"Forest Hill Rd","from":"Pilcher St","to":"Norwich St","side":"E","lat":40.5952,"lng":-74.14241,"r":[["ban",62,420,600,0],["ban",62,960,1140,0]]}]}
+{"tile":"3382_-4634","blocks":[{"on":"Forest Hill Rd","from":"Pilcher St","to":"Norwich St","side":"E","lat":40.5952,"lng":-74.14241,"r":[["ban",62,420,600,0],["ban",62,960,1140,0]],"p":["No standing anytime"]}]}
