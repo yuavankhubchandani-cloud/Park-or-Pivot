@@ -183,12 +183,12 @@ async function foot(from,to){
     const a=await answerFor(p,{area,dest:null,dur:2,mins});if(!a.hasTimer)continue;
     await p.evaluate(()=>go('answer'));await p.waitForFunction(()=>view==='answer'&&!document.querySelector('#loadingCard'));   // open the same answer again
     const n1=await p.evaluate(()=>store.get('history',[]).length);
-    await p.evaluate(()=>go('history'));const v1=await p.evaluate(()=>{const t=[...document.querySelectorAll('.tile')].find(x=>/Value saved/.test(x.textContent));return t?t.querySelector('b').textContent:'';});
+    await p.evaluate(()=>go('history'));const v1=await p.evaluate(()=>{const t=[...document.querySelectorAll('.tile')].find(x=>/[Vv]alue saved/.test(x.textContent));return t?t.querySelector('b').textContent:'';});
     await p.evaluate(()=>go('answer'));await p.waitForFunction(()=>view==='answer'&&!document.querySelector('#loadingCard'));
     await p.click('#startLive');await p.waitForSelector('#foundBtn');await p.click('#foundBtn');await p.waitForFunction(()=>view==='history');
     // "Found a spot" also logs the search time, which the app learns from; set that aside so only the counting is compared.
     const learned=await p.evaluate(()=>{const o=store.get('obs',[]);store.set('obs',[]);go('history');return o.length;});
-    const after=await p.evaluate(()=>{const h=store.get('history',[]);const t=[...document.querySelectorAll('.tile')].find(x=>/Value saved/.test(x.textContent));return {n:h.length,outcome:h[0]&&h[0].outcome,value:t?t.querySelector('b').textContent:'',trips:(document.querySelector('.kpi b')||{}).textContent};});
+    const after=await p.evaluate(()=>{const h=store.get('history',[]);const t=[...document.querySelectorAll('.tile')].find(x=>/[Vv]alue saved/.test(x.textContent));return {n:h.length,outcome:h[0]&&h[0].outcome,value:t?t.querySelector('b').textContent:'',trips:(document.querySelector('.kpi b')||{}).textContent};});
     got={area,mins,n1,v1,...after,learned};break;}
   pass('One trip: planning, re-opening the answer and tapping "Found a spot" leave exactly one trip',got&&got.n1===1&&got.n===1&&/^Found a spot/.test(got.outcome||''),JSON.stringify(got));
   pass('One trip: savings are the same before and after "Found a spot"',got&&got.v1&&got.v1===got.value,got?`before ${got.v1}, after ${got.value}`:'no trip with a timer found');
@@ -210,13 +210,13 @@ async function foot(from,to){
  {const {p,ctx}=await open('2026-12-07T14:00:00',{vot:25,walk:15,mode:'car'});
   await p.evaluate(()=>{trip.by=null;trip.hid=null;});
   await answerFor(p,{area:'dumbo',dest:null,dur:2,mins:15});
-  const t0=await p.evaluate(()=>({line:document.querySelector('.screen > p.fine').textContent,slack:result.slack}));
+  const t0=await p.evaluate(()=>({line:document.querySelector('.col-main > p.fine').textContent,slack:result.slack}));
   await p.clock.setFixedTime(new Date('2026-12-07T14:05:00'));
   await p.evaluate(()=>go('answer'));await p.waitForFunction(()=>view==='answer'&&!document.querySelector('#loadingCard'),null,{timeout:30000});
-  const t1=await p.evaluate(()=>({line:document.querySelector('.screen > p.fine').textContent,slack:result.slack}));
+  const t1=await p.evaluate(()=>({line:document.querySelector('.col-main > p.fine').textContent,slack:result.slack}));
   pass('Deadline: "15 min" planned at 2:00 still means 2:15 when the answer is opened at 2:05',/2:15/.test(t0.line)&&/2:15/.test(t1.line)&&Math.abs(t1.slack-10)<0.01,`at 2:00 "${t0.line}" (${t0.slack} min left); at 2:05 "${t1.line}" (${t1.slack} min left)`);
   await p.evaluate(()=>go('trip'));await p.click('#goBtn');await p.waitForFunction(()=>view==='answer'&&!document.querySelector('#loadingCard'),null,{timeout:30000});
-  const t2=await p.evaluate(()=>document.querySelector('.screen > p.fine').textContent);
+  const t2=await p.evaluate(()=>document.querySelector('.col-main > p.fine').textContent);
   pass('Deadline: planning again with "Get answer" starts a new deadline',/2:20/.test(t2),t2);
   await ctx.close();}
 

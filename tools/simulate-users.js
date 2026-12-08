@@ -126,7 +126,7 @@ const server=http.createServer((req,res)=>{
     await answerReady();
     const r=await p.evaluate(()=>{const r=result;const opt=k=>({na:r[k].na||'',tooLong:r[k].tooLong||'',cost:r[k].cost,late:r[k].late,walk:r[k].walk,noTime:!!r[k].noTime,time:r[k].time});
       return {head:document.querySelector('.rec h1').textContent,limit:(document.querySelector('.rec .limit')||{}).textContent||'',text:document.querySelector('.screen').innerText,
-      step:document.querySelector('.screen > p.fine').textContent,best:r.best.id,asap:r.asap,conflict:r.conflict,fb:r.fallback?r.fallback.id:'none',o:{circle:opt('circle'),garage:opt('garage'),pivot:opt('pivot')},
+      step:document.querySelector('.col-main > p.fine').textContent,best:r.best.id,asap:r.asap,conflict:r.conflict,fb:r.fallback?r.fallback.id:'none',o:{circle:opt('circle'),garage:opt('garage'),pivot:opt('pivot')},
       beMin:r.beMin,tol:r.tol,slack:r.slack,asap:r.asap,search:r.search,W:r.W,area:placeOf().short,when:trip.when,bestRows:document.querySelectorAll('.opt.best').length,hasStart:!!document.querySelector('#startLive'),start:r.ctx.start,end:r.ctx.end};});
     stats.answers++;bump(stats.rec,r.head);stats.recByWhen[r.when]=stats.recByWhen[r.when]||{};bump(stats.recByWhen[r.when],r.best);if(r.conflict)bump(stats.conflicts,r.conflict);
     const avail=Object.entries(r.o).filter(([k,o])=>!o.na);
@@ -222,7 +222,7 @@ const server=http.createServer((req,res)=>{
          if(await expectView('history',`end timer (${end})`)){await check('history');
            const first=await p.$eval('.list [data-load]',e=>e.textContent).catch(()=>'');
            if(!first)note(u,'logic','history empty after timer ended');
-           else if(!(end==='found'?/Found a spot/:/Stopped searching/).test(first))note(u,'logic',`ended with ${end} but newest trip reads "${first}"`);
+           else if(!(end==='found'?/Found a spot|Parked on the street/:/Stopped searching/).test(first))note(u,'logic',`ended with ${end} but newest trip reads "${first}"`);
            if(end!=='found'&&/Found|Parked|Used a garage/.test(first))note(u,'logic',`newest trip claims parking the user never confirmed: "${first}"`);
            // The outcome replaces the trip's planned entry: the count stays the same (one trip), and nothing else is lost.
            const hist=await p.evaluate(()=>JSON.parse(localStorage.getItem('pop_history')||'[]')),after=hist.length;

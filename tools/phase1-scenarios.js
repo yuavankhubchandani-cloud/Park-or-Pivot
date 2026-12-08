@@ -11,6 +11,6 @@ for(const [name,short,lat,lng] of S)for(const mins of [15,30]){
  await p.waitForFunction(()=>!document.querySelector("#loadingCard"),{timeout:40000}).catch(()=>{});
  const o=await p.evaluate(()=>{const g=s=>{const e=document.querySelector(s);return e?e.innerText.replace(/\s+/g," ").trim():"";};
    const cmp=[...document.querySelectorAll(".cmp>div")].map(e=>e.innerText.replace(/\s+/g," ").trim());const i=cmp.indexOf("Arrival");
-   return {head:g(".rec h1"),why:g(".rec .why"),arrive:g(".rec .arrive"),limit:g(".rec .limit"),arrivalRow:i>=0?cmp.slice(i+1,i+4):null,top:g(".answer > .fine")};});
+   return {head:g(".rec h1"),why:g(".rec .why"),arrive:g(".rec .arrive"),limit:g(".rec .limit"),arrivalRow:i>=0?cmp.slice(i+1,i+4):null,top:g(".col-main > .fine")};});
  console.log(`\n== ${name}, 2 hrs, ${mins} min (device in Los Angeles, NYC 2pm Mon) ==\n`+Object.entries(o).map(([k,v])=>`${k}: ${JSON.stringify(v)}`).join("\n"));}
 await b.close();srv.close();})();
