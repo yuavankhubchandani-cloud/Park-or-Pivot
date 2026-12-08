@@ -63,7 +63,8 @@ const server=http.createServer((req,res)=>{
   const view=()=>p.evaluate(()=>view);
   const check=async(screen)=>{
     const [sw,cw]=await p.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
-    if(sw>cw+1)note(u,'overflow',`${screen} @${ph.w}px scrollWidth ${sw}>${cw}`);
+    if(sw>cw+1){const who=await p.evaluate(()=>{const cw=document.documentElement.clientWidth,all=[...document.querySelectorAll('#view *')].filter(e=>e.getBoundingClientRect().right>cw+1),leaf=all.filter(e=>![...e.children].some(c=>all.includes(c)));return leaf.slice(0,2).map(e=>`${e.tagName.toLowerCase()}.${(e.getAttribute('class')||'').replace(/ /g,'.')} "${(e.textContent||'').trim().slice(0,50)}"`).join('; ');});
+      note(u,'overflow',`${screen} @${ph.w}px scrollWidth ${sw}>${cw}`);note(u,'overflow-where',who);}
     const bad=await p.evaluate(()=>{const m=document.body.innerText.match(/NaN|undefined|null|Infinity|\$-|−\$|\[object/g);return m?m.slice(0,3):null;});
     if(bad)note(u,'badtext',`${screen}: ${bad.join(',')}`);
     const clipped=await p.evaluate(()=>{const out=[];document.querySelectorAll('.choice,.seg button,.answer,.row,.g,.mini,.tabs button').forEach(el=>{const r=el.getBoundingClientRect();if(r.width>0&&(r.right>innerWidth+1||r.left<-1))out.push(el.className+':'+Math.round(r.right));});return out.slice(0,3);});
@@ -143,11 +144,11 @@ const server=http.createServer((req,res)=>{
     // Circling with no time left to switch to an on-time backup is not a safe option, so it can't be the cheapest one.
     if(!r.conflict&&r.asap){const fastest=Math.min(...avail.map(([k,o])=>o.time));if(r.o[r.best].time>fastest+0.01)note(u,'logic',`"Now" recommends ${r.best} (${r.o[r.best].time} min) but ${fastest} min is possible`);}
     if(!r.conflict&&!r.asap){const onTime=avail.filter(([k,o])=>!(o.late>0)&&!o.noTime);
-      if(r.best==='circle'&&r.o.circle.noTime)note(u,'logic','recommends circling with no time to switch to the backup');const minCost=Math.min(...onTime.map(([k,o])=>o.cost));
+      if(r.best==='circle'&&r.o.circle.noTime)note(u,'logic','recommends circling with no time to switch to the backup');const sure=onTime.filter(([k,o])=>r.slack-o.time>2),pool=sure.length?sure:onTime,minCost=Math.min(...pool.map(([k,o])=>o.cost));   // an option with 2 min or less to spare only wins when nothing on time leaves more
       if(r.o[r.best].na)note(u,'logic',`recommends ${r.best}, which isn't available: ${r.o[r.best].na}`);
       if(r.o[r.best].walk>r.W)note(u,'logic',`recommends ${r.best} with a ${r.o[r.best].walk} min walk over the ${r.W} min limit`);
       if(r.o[r.best].late>0)note(u,'logic',`recommends ${r.best}, which is late, while an on-time option exists`);
-      if(r.o[r.best].cost-minCost>0.01)note(u,'logic',`best ${r.best} costs ${r.o[r.best].cost.toFixed(1)} but the cheapest on-time option is ${minCost.toFixed(1)}`);}
+      if(r.o[r.best].cost-minCost>0.01)note(u,'logic',`best ${r.best} costs ${r.o[r.best].cost.toFixed(1)} but the cheapest dependable on-time option is ${minCost.toFixed(1)}`);}
     avail.forEach(([k,o])=>{if(o.walk>r.W)note(u,'logic',`${k} offered with a ${o.walk} min walk over the ${r.W} min limit`);});
     if(r.beMin>45)note(u,'logic',`limit ${r.beMin.toFixed(0)} min is over the 45 min cap`);
     if(r.o.circle.na)stats.noStreet++;
@@ -172,7 +173,7 @@ const server=http.createServer((req,res)=>{
     plan.far.forEach(on=>note(u,'logic',`${screen}: hunt-loop block ${on} is more than 500 m from the destination`));
     if(!r.conflict){
       if(r.best==='pivot'&&r.limit&&!/farther out/.test(r.limit))note(u,'ux',`recommends walk-in, but the limit line reads "${r.limit}"`);
-      if(r.best==='circle'&&r.limit&&!(r.fb==='garage'?/garage/i:r.fb==='pivot'?/farther out/:/late/).test(r.limit))note(u,'ux',`recommends circling with ${r.fb} as backup, but the limit line reads "${r.limit}"`);
+      if(r.best==='circle'&&r.limit&&!(r.fb==='garage'?/garage/i:r.fb==='pivot'?/farther out/:/late|no backup/).test(r.limit))note(u,'ux',`recommends circling with ${r.fb} as backup, but the limit line reads "${r.limit}"`);
       if(r.best==='garage'&&r.limit&&r.beMin>=r.search)note(u,'ux',`garage answer offers a ${Math.round(r.beMin)} min street limit, longer than the ${r.search} min expected search`);}
     return r;
   };

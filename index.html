@@ -351,8 +351,8 @@ h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
 .chart-legend span{display:inline-flex;align-items:center;gap:6px}
 .chart-legend i{display:inline-block;width:14px;height:3px;border-radius:2px}
 /* compare */
-.cmp{display:grid;grid-template-columns:1.05fr repeat(3,1fr);background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;font-variant-numeric:tabular-nums}
-.cmp>div{padding:11px 8px;border-bottom:1px solid var(--line);font-size:14px;display:flex;align-items:center;justify-content:center;text-align:center;min-width:0}
+.cmp{display:grid;grid-template-columns:minmax(0,1.05fr) repeat(3,minmax(0,1fr));background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;font-variant-numeric:tabular-nums}
+.cmp>div{padding:11px 8px;border-bottom:1px solid var(--line);font-size:14px;display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;overflow-wrap:anywhere;hyphens:auto}
 .cmp>div.k{justify-content:flex-start;color:var(--muted);font-size:12.5px;padding-left:14px;text-align:left}
 .cmp>div.h{flex-direction:column;gap:4px;font-weight:600;font-size:13px;padding:14px 6px 10px;line-height:1.2}
 .cmp>div.h .i{color:var(--text2)}
@@ -408,7 +408,7 @@ h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
 .addr-title{font-weight:500}.addr-title b{font-weight:700}
 .key{margin-top:-6px}
 .heat-legend i.u{background:var(--surface);box-shadow:0 0 0 1.5px var(--heat-x)}
-.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat .fine{display:block;font-size:11.5px;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.rec-head>div{min-width:0}.rec h1{overflow-wrap:break-word}@media (max-width:360px){.rec h1{font-size:25px}}.rec .arrive{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--text2)}.stat .fine{display:block;font-size:11.5px;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -461,7 +461,9 @@ settings.mode="car";   // delivery mode is switched off until NYC loading rules 
 let trip=Object.assign({area:null,when:autoWhen(),dur:2,arrive:null,stakes:1,mins:15},store.get("lastTrip",{}));
 let view="where", live=store.get("live",null), result=null, query="";
 const $=s=>document.querySelector(s);
-function autoWhen(){const d=new Date(),h=d.getHours(),w=d.getDay();if(w===0||w===6)return "wknd";return h>=18||h<7?"wd_eve":"wd_day";}
+// Wall-clock time in New York, whatever time zone the phone or browser is set to (signs follow NYC time).
+function nyc(ms){const o={};(nyc.f=nyc.f||new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",weekday:"short",hourCycle:"h23"})).formatToParts(new Date(ms)).forEach(x=>o[x.type]=x.value);return {y:+o.year,mo:+o.month,d:+o.day,h:(+o.hour)%24,mi:+o.minute,dow:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(o.weekday)};}
+function autoWhen(){const n=nyc(Date.now()),h=n.h,w=n.dow;if(w===0||w===6)return "wknd";return h>=18||h<7?"wd_eve":"wd_day";}
 function money(v){return "$"+Math.round(v).toLocaleString("en-US");}
 function A(id){return AREAS.find(a=>a.id===id)||AREAS[0];}
 function mapsSearch(a){return `https://www.google.com/maps/search/parking+garage/@${a.lat},${a.lng},16z`;}
@@ -572,6 +574,7 @@ function tripScreen(){const a=A(trip.area),s=a.search[autoWhen()],[lv,cls]=level
     <button class="backlink" data-go="where">${ic("back","sm")}Change destination</button>
     <div class="card pad" style="display:flex;flex-direction:column;gap:6px">
       <div class="row-between"><h2>${esc(placeOf().short)}</h2>${cov.inside?`<span class="badge ${cls}">${lv}</span>`:`<span class="badge warn">Outside coverage</span>`}</div>
+      ${dest()&&dest().label&&dest().label!==dest().short?`<p class="fine" style="margin:0">${esc(dest().label)}</p>`:""}
       <p class="hint">${!cov.inside?`This address is about ${cov.km.toFixed(1)} km from the nearest neighborhood we've studied, so we can't estimate search times or garage prices here. We'll show what the city's sign records and garage licenses say nearby.`:`${dest()?`Near ${cov.a.name}. `:""}About ${cov.a.search[autoWhen()]} min to find street parking right now (estimate). Meters about $${cov.a.meter.toFixed(2)}/hr.`}</p>
     </div>
     <div class="card pad" style="display:flex;flex-direction:column;gap:20px">
@@ -588,9 +591,10 @@ function tripScreen(){const a=A(trip.area),s=a.search[autoWhen()],[lv,cls]=level
 // What is verified, estimated or unknown:
 //   VERIFIED  street rules, from NYC DOT sign records; street-cleaning suspension days, from NYC DOT's calendar;
 //             garage locations (SpotHero listings located by address, or an active NYC DCWP garage license).
-//   ESTIMATE  how long a spot takes to find, garage prices for your stay, ticket risk, walking time when routing is down.
+//   ESTIMATE  how long a spot takes to find, garage prices for your stay, walking time when routing is down.
 //   UNKNOWN   whether any space is open right now. The app never claims one is.
 const COVER_KM=2.0;            // farther than this from a neighborhood we've studied, we have no search-time or price estimates
+const BUFFER=2;             // minutes kept in reserve when timing a switch, because every travel time here is an estimate
 const GARAGE_IN=4;             // minutes to drive into a garage and hand over the car (estimate)
 const FOOT="https://routing.openstreetmap.de/routed-foot/table/v1/foot/";   // OpenStreetMap walking routes (free, no key)
 let garageData=null, aspData=null;
@@ -605,9 +609,9 @@ function windowOf(t){const start=Math.floor(Date.now()/60000)*60000;return {star
 // Is this block face legal for every minute of the window? Rules are a union of every sign on the face, so a restriction
 // anywhere on the face counts against the whole face (the cautious reading).
 function blockStay(b,startMs,endMs,asp){
-  const s=new Date(startMs),total=Math.round((endMs-startMs)/60000),runs={};
-  let dow=s.getDay(),min=s.getHours()*60+s.getMinutes(),day=0,meterMin=0,issue=null;
-  const off=[0,1].map(k=>{const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+k);return !!(asp&&asp.set&&asp.set.has(ymdLocal(d)));});
+  const n=nyc(startMs),total=Math.round((endMs-startMs)/60000),runs={};
+  let dow=n.dow,min=n.h*60+n.mi,day=0,meterMin=0,issue=null;
+  const off=[0,1].map(k=>{const d=new Date(Date.UTC(n.y,n.mo-1,n.d+k));return !!(asp&&asp.set&&asp.set.has(d.toISOString().slice(0,10)));});
   for(let t=0;t<total&&!issue;t++){
     let metered=false;
     for(let i=0;i<b.r.length;i++){const r=b.r[i];
@@ -696,14 +700,14 @@ function calc(t,ctx){
   else if(!ctx.signs)circle.na="Street-sign records didn't load, so no block can be verified";
   else if(!huntOK.length)circle.na=ctx.hunt.length?`No verified legal block is within your ${W}-min walk`:`No block within about 6 min walk is verified legal for your whole stay`;
   else{const walk=Math.round(huntOK.reduce((s,c)=>s+c.walk,0)/huntOK.length);
-    Object.assign(circle,{time:search+walk,walk,outlay:avgMeter(huntOK),risk:huntOK.some(c=>c.st.partial.length)?.06:.03,blocks:huntOK,est:huntOK.some(c=>c.est)});priced(circle);}
+    Object.assign(circle,{time:search+walk,walk,outlay:avgMeter(huntOK),risk:0,blocks:huntOK,est:huntOK.some(c=>c.est)});priced(circle);}
   const pivot={id:"pivot",name:"Park farther, walk in"};
   const minZone=circle.na?0:circle.walk+2,zoneOK=ctx.zones.filter(c=>c.walk<=W&&c.walk>=minZone).slice(0,3);
   if(!ctx.cov.inside)pivot.na="We have no search-time estimates for this area";
   else if(!ctx.signs)pivot.na="Street-sign records didn't load";
   else if(!zoneOK.length)pivot.na=ctx.zones.length?`No verified legal block farther out is within your ${W}-min walk`:"No block farther out is verified legal for your whole stay";
   else{const walk=Math.max(...zoneOK.map(c=>c.walk)),alt=Math.max(3,Math.round(search*.5));
-    Object.assign(pivot,{time:alt+walk,walk,search:alt,outlay:avgMeter(zoneOK),risk:zoneOK.some(c=>c.st.partial.length)?.06:.03,blocks:zoneOK,est:zoneOK.some(c=>c.est)});priced(pivot);}
+    Object.assign(pivot,{time:alt+walk,walk,search:alt,outlay:avgMeter(zoneOK),risk:0,blocks:zoneOK,est:zoneOK.some(c=>c.est)});priced(pivot);}
   const garage={id:"garage",name:"Take the garage"};
   const gOK=ctx.garages.filter(g=>g.walk<=W);
   if(!ctx.garages.length)garage.na="No garage we can locate is near this address";
@@ -721,7 +725,9 @@ function calc(t,ctx){
   else if(!onTime.length){conflict="late";best=avail.reduce((m,o)=>o.time<m.time?o:m,avail[0]);}
   // "Now" means the fastest arrival: the quickest option wins (cost breaks a tie). With a deadline, the cheapest on-time option wins.
   else if(asap)best=onTime.reduce((m,o)=>o.time<m.time||(o.time===m.time&&o.cost<m.cost)?o:m,onTime[0]);
-  else best=onTime.reduce((m,o)=>o.cost<m.cost?o:m,onTime[0]);
+  // A deadline met with only a minute or two to spare is not dependable (every time here is an estimate), so an option
+  // with less than BUFFER min to spare only wins when nothing on time leaves more.
+  else{const sure=onTime.filter(o=>slack-o.time>BUFFER),pool=sure.length?sure:onTime;best=pool.reduce((m,o)=>o.cost<m.cost?o:m,pool[0]);}
   // The backup if the street doesn't work out. When the answer is the garage or parking farther out, the backup for a
   // street-first try is that answer. Otherwise the cheaper of the two, preferring one that is on time.
   const backs=[garage,pivot].filter(o=>!o.na);
@@ -733,7 +739,7 @@ function calc(t,ctx){
     const moneyBE=fb?Math.max(0,(fb.cost-fixed)*60/vot):Infinity;
     // timeBE: the last minute you can stop circling, drive over to the backup, park and still walk in on time.
     // With no backup that is on time even now, it is the last minute a spot found would still get you there on time.
-    const timeBE=asap?Infinity:fb&&!fb.late?slack-(fb.time+fb.sw):slack-circle.walk;
+    const timeBE=asap?Infinity:fb&&!fb.late?slack-(fb.time+fb.sw)-BUFFER:slack-circle.walk-BUFFER;
     let m=Math.min(moneyBE,timeBE),why=timeBE<moneyBE?"time":"money";
     if(m>45){m=45;why="cap";}
     if(m<1)m=0;
@@ -745,7 +751,7 @@ function calc(t,ctx){
     // If there isn't, recommend the backup outright.
     if(best===circle&&beMin<1&&fallback&&!fallback.late){
       circle.noTime=true;
-      const safe=backs.filter(o=>!o.late);best=safe.reduce((m,o)=>o.cost<m.cost?o:m,safe[0]);fallback=best;[beMin,beWhy,timeBE]=limitFor(fallback);}
+      const ok=backs.filter(o=>!o.late),sure=ok.filter(o=>slack-o.time>BUFFER),safe=sure.length?sure:ok;best=safe.reduce((m,o)=>o.cost<m.cost?o:m,safe[0]);fallback=best;[beMin,beWhy,timeBE]=limitFor(fallback);}
     // "Now" and the garage or parking farther out is faster: don't suggest trying the street first.
     if(asap&&best!==circle){beMin=0;beWhy="fastest";}
   }
@@ -753,6 +759,21 @@ function calc(t,ctx){
 
 // ---------- Answer ----------
 const HEAD={circle:"Keep circling",garage:"Take the garage",pivot:"Park farther, walk in"};
+// How sure an arrival is. Street parking depends on a space opening, so it is never stated as a sure on-time arrival.
+function arrival(r,o){
+  if(o.na)return {short:"–",long:""};
+  if(r.asap)return {short:"ASAP",long:`About ${Math.round(o.time)} min to park and walk in (estimate).`};
+  const spare=Math.round(r.slack-o.time),L=Math.round(r.beMin),fb=r.fallback;
+  if(o.late>0)return {short:"Expected late",long:`Expected about ${Math.round(o.late)} min late.`};
+  if(o.id==="circle"){
+    if(fb&&!fb.late&&L>=1&&!o.noTime)return {short:`On time if you switch at ${L} min`,long:`On time if you find a spot within ${L} min, or switch then as planned. Not guaranteed: we can't see open spaces.`};
+    return {short:"Uncertain",long:"Depends on finding a space; we can't see open spaces."};}
+  const tag=o.id==="garage"?"garage space not confirmed":"depends on a space opening";
+  if(spare<=BUFFER)return {short:`Tight (${Math.max(0,spare)} min to spare)`,long:`Tight: about ${Math.max(0,spare)} min to spare (estimate; ${tag}).`};
+  return {short:`Est. on time (${spare} min to spare)`,long:`Estimated on time, about ${spare} min to spare (${tag}).`};}
+// The chance of a spot is a model (spaces opening at random at the neighborhood's estimated rate), never a measurement,
+// so it is shown as a broad band, not a precise percentage.
+function chanceBand(p){return p<1/3?"low (under 1 in 3)":p<2/3?"moderate (between 1 in 3 and 2 in 3)":"fair (over 2 in 3)";}
 function walkTxt(o){return `${o.walk}-min walk${o.est?" (estimate)":""}`;}
 function garageLabel(g){return g.kind==="listed"?`${esc(g.addr)}`:`${esc(g.addr||g.n)}`;}
 function priceTxt(g){const d=DUR_LABEL[trip.dur].toLowerCase();return g.listed?`listed from ${money(g.p)}, about ${money(g.price)} for ${d} (estimate)`:`price not published, about ${money(g.price)} for ${d} (area estimate)`;}
@@ -776,7 +797,7 @@ function garageList(ctx,W){const ok=ctx.garages.filter(g=>g.walk<=W),far=ctx.gar
     :`<p class="fine">No garage we know of is within your ${W}-min walk.</p>`)+
     (far?`<p class="fine">${far} more garage${far>1?"s are":" is"} farther than your ${W}-min walk.</p>`:"")+
     `<p class="fine">Locations: SpotHero listings (Dec 2026) and garages with an active NYC license. Prices are SpotHero "from" rates or our estimates, not quotes for your date: check before you go.${ctx.garages.some(g=>g.kind==="listed")?` <a class="link" href="${spotUrl(nearestArea(ctx.P.lat,ctx.P.lng)[0])}" target="_blank" rel="noopener">SpotHero listings for this neighborhood</a> (not one specific garage).`:""}</p>`;}
-const KEY_LINE=`<p class="fine key"><b>Verified:</b> street rules (NYC sign records) and garage locations. <b>Estimates:</b> search time, prices, ticket risk${""}. <b>Unknown:</b> whether a space is open right now.</p>`;
+const KEY_LINE=`<p class="fine key"><b>Verified:</b> street rules (NYC sign records) and garage locations. <b>Estimates:</b> search time, garage prices, travel times. <b>Unknown:</b> whether a space is open right now.</p>`;
 function answer(){
   if(!trip.mins)trip.by=null;
   else if(!trip.by||trip.byMins!==trip.mins||trip.by<=Date.now()){trip.by=Date.now()+trip.mins*60000;trip.byMins=trip.mins;}
@@ -814,11 +835,14 @@ function answer(){
     if(best===circle)text=`Spots on the blocks below usually take about <b>${mins} min</b> to find (an estimate: we can't see open spaces), then a ${walkTxt(circle)}.${fb?(r.asap?` On average that's the fastest way in.`:` Counting your time, that beats ${fbName}.`):""}`;
     else if(best===garage)text=`${garageLabel(garage.g)}: ${priceTxt(garage.g)}, then a ${walkTxt(garage)} to your door. ${circle.na?esc(circle.na)+".":circle.noTime?`The street might work, but there's no time to try: if it didn't, getting to the garage afterwards would make you late.`:`The street would take about ${mins} min to find a spot${circle.late?" and make you late":""}.`}`;
     else text=`Park on the blocks below, a ${walkTxt(pivot)} away, where spots usually open up faster (estimate). ${circle.na?esc(circle.na)+".":circle.noTime?`There's no time to try near the door first: if it didn't work out, you'd be late.`:`It beats about ${mins} min of circling near the door.`}`;
+    // Say so when a cheaper on-time option lost only because it leaves too little time to spare.
+    if(!late&&!r.asap){const cheap=[circle,pivot,garage].filter(o=>o!==best&&!o.na&&!o.late&&o.outlay<best.outlay&&r.slack-o.time<=BUFFER);
+      if(cheap.length){const o=cheap[0],nm={circle:"Circling",pivot:"Parking farther out",garage:"The garage"}[o.id];text+=` ${nm} would cost less (${o.outlay<0.5?"free":money(o.outlay)}) but leaves only about ${Math.max(0,Math.round(r.slack-o.time))} min to spare, too tight to rely on.`;}}
     if(late)text=`No option gets you there by ${deadline}. The quickest is ${best===garage?`the garage at ${garageLabel(garage.g)}`:best===circle?"circling the blocks below":"parking farther out"}: about ${Math.round(best.time)} min to park and walk in, so about <b>${Math.round(best.late)} min late</b>.`;
     const m=Math.round(r.beMin);
     if(!late&&!circle.na){
-      if(best===circle){const odds=Math.round(pFound(m,Math.max(1,r.search))*100),bk=fb?(fb.id==="garage"?`the garage is about <b>${money(fb.outlay)}</b> (${garageLabel(fb.g)}, ${fb.walk}-min walk)`:(fb.outlay<0.5?`park farther out: <b>free</b> (no meter during your stay), ${fb.walk}-min walk`:`park farther out: about <b>${money(fb.outlay)}</b> at the meter, ${fb.walk}-min walk`)):"";
-        limit=m<1?"":`Try the street for <b>${m} min</b>. If you don't find a spot, ${fb&&!fb.late?bk+".":fb?bk+", but you'd be late by then.":"stop: there's no backup within your walk."} About ${odds}% chance you find one in time (simulation).`;}
+      if(best===circle){const odds=chanceBand(pFound(m,Math.max(1,r.search))),bk=fb?(fb.id==="garage"?`the garage is about <b>${money(fb.outlay)}</b> (${garageLabel(fb.g)}, ${fb.walk}-min walk)`:(fb.outlay<0.5?`park farther out: <b>free</b> (no meter during your stay), ${fb.walk}-min walk`:`park farther out: about <b>${money(fb.outlay)}</b> at the meter, ${fb.walk}-min walk`)):"";
+        limit=m<1?"":`Try the street for <b>${m} min</b>. If you don't find a spot, ${fb&&!fb.late?bk+".":fb?bk+", but you'd be late by then.":"stop: there's no backup within your walk."} Modeled chance of a spot in that time: ${odds}. That's a model, not a measurement.`;}
       else if(best===pivot)limit=m>=1?`Trying near the door first? Give it <b>${m} min</b>, then park farther out.`:`Don't try the door: park farther out.`;
       else if(best===garage&&m>=1&&r.beMin<r.search)limit=`Trying the street anyway? Stop after <b>${m} min</b>.`;}
     const canTimer=!late&&!circle.na&&r.beMin>=1;
@@ -831,7 +855,9 @@ function answer(){
       <div class="rec-head"><span class="rec-icon">${ic(OPT_ICON[best.id],"lg")}</span><div>${late?`<span class="badge bad">${ic("warn","sm")}Running late</span>`:`<span class="badge good">${ic("check","sm")}Recommended</span>`}<h1 style="margin-top:6px">${HEAD[best.id]}</h1></div></div>
       <p class="why">${text}</p>
       <div class="stats"><div class="stat"><small>Parked and at the door</small><b>${Math.round(best.time)} min</b></div><div class="stat"><small>You pay (est.)</small><b>${money(best.outlay)}</b>${best===circle&&fb&&r.beMin>=1?`<span class="fine">${fb.id==="garage"?`or ${money(fb.outlay)} if you switch to the garage`:fb.outlay<0.5?"also free if you park farther out":`or ${money(fb.outlay)} if you park farther out`}</span>`:""}</div><div class="stat"><small>Walk</small><b>${best.walk} min</b></div></div>
+      ${late?"":`<p class="arrive"><b>Arrival:</b> ${arrival(r,best).long}</p>`}
       ${limit?`<div class="callout">${ic("clock")}<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><p class="limit">${limit}</p>${best===garage&&canTimer?`<button class="link" id="startLive">Start a street timer</button>`:""}</div></div>`:""}
+      <p class="fine">${best===garage?"Garage price and space are not confirmed.":"A block that is legal by the city's records is not a guarantee of an open space."} Always check posted signs and temporary restrictions before you park.</p>
     </div>`;}
   const ok=!r.conflict;
   const huntSec=ok&&best===circle?`<div class="section"><div class="plan-head"><h3>Your hunt loop</h3><span class="fine">in this order</span></div><div class="plan-slot" data-plan-slot="hunt">${blockItems(circle.blocks,"hunt")}<a class="btn secondary" href="${dirLink(circle.blocks)}" target="_blank" rel="noopener">${ic("nav")}Drive this loop in Google Maps</a></div></div>`:"";
@@ -859,8 +885,8 @@ function answer(){
 function circleCostAt(r,t){const c=r.circle,late=r.asap?0:Math.max(0,t+c.walk-r.slack);
   return c.outlay+c.risk*FINE+(t/60)*r.vot+(late>0?LATE_COST[trip.stakes||0]+(late/60)*r.vot:0);}
 function pivotWhy(r,L){const fb=r.fallback,alt=fb?(fb.id==="garage"?"the garage":"parking farther out"):"";
-  return {money:`After ${L} min, circling costs more than ${alt}, once your time (${money(r.vot)}/hr) and ticket risk count.`,
-    time:fb&&!fb.late?`After ${L} min there's just enough time to drive to ${alt} (about ${fb.sw} min), park and walk in on time.`:`After ${L} min, even finding a spot would make you late.`,
+  return {money:`After ${L} min, circling costs more than ${alt}, once your time (${money(r.vot)}/hr) counts.`,
+    time:fb&&!fb.late?`After ${L} min there's just enough time to drive to ${alt} (about ${fb.sw} min), park and walk in on time, with ${BUFFER} min kept in reserve because these times are estimates.`:`After ${L} min, even finding a spot would make you late.`,
     cap:`We never let a search run past ${L} min.`,
     fastest:`After ${L} min, a spot would no longer get you in sooner than ${alt} (about ${fb?Math.round(fb.time):0} min).`}[r.beWhy]||"";}
 function pivotChart(r,L){
@@ -871,7 +897,7 @@ function pivotChart(r,L){
   const step=hi>150?50:hi>60?20:10,grid=[];for(let v=0;v<=hi;v+=step)grid.push(v);
   const late=r.asap?null:r.slack-r.circle.walk;
   const path=ys.map((v,t)=>`${t?"L":"M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  const hits=ys.map((v,t)=>`<rect x="${(x(t)-pw/X/2).toFixed(1)}" y="${tp}" width="${(pw/X).toFixed(1)}" height="${ph}" fill="transparent"><title>Minute ${t}: circling so far ${money(v)}${alt!=null?` · backup ${money(alt)}`:""} · ${Math.round(pFound(t,s)*100)}% chance you've found a spot (simulation)</title></rect>`).join("");
+  const hits=ys.map((v,t)=>`<rect x="${(x(t)-pw/X/2).toFixed(1)}" y="${tp}" width="${(pw/X).toFixed(1)}" height="${ph}" fill="transparent"><title>Minute ${t}: circling so far ${money(v)}${alt!=null?` · backup ${money(alt)}`:""}</title></rect>`).join("");
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cost of circling by minute${alt!=null?" against the backup":""}. Stop at minute ${L}.">
     ${grid.map(v=>`<line class="grid" x1="${l}" x2="${W-rt}" y1="${y(v)}" y2="${y(v)}"/><text x="${l-6}" y="${y(v)+3.5}" text-anchor="end">${money(v)}</text>`).join("")}
     <rect x="${x(Math.min(L,X))}" y="${tp}" width="${Math.max(0,x(X)-x(Math.min(L,X)))}" height="${ph}" fill="var(--bad)" opacity=".07"/>
@@ -891,26 +917,26 @@ function pivotPlanHTML(r){
   const backup=fb?(fb.id==="garage"?`Garage · ${fb.walk} min walk`:`Farther out · ${fb.walk} min walk`):"None in your walk limit";
   if(L<1)return `<div class="card pad pivot"><div class="row-between"><h3>When to pivot</h3><span class="badge bad">Skip the street</span></div>
     <div class="pv-head"><b>Go straight to ${fb?(fb.id==="garage"?"the garage":"parking farther out"):"your backup"}</b><span>${r.beWhy==="fastest"?"You asked for the fastest arrival, and that's quicker than circling on average.":r.beWhy==="time"?"There's no time to circle and still make it.":"Circling costs more than your backup from the first minute."}</span></div></div>`;
-  const odds=Math.round(pFound(L,s)*100),dl=r.asap?null:clockText(trip.by);
+  const odds=chanceBand(pFound(L,s)),dl=r.asap?null:clockText(trip.by);
   const lead=r.best.id==="circle"?`Give the street ${L} min`:`Street first? ${L} min max`;
   return `<div class="card pad pivot"><div class="row-between"><h3>When to pivot</h3><span class="badge accent">${ic("clock","sm")}Smart limit</span></div>
     <div class="pv-head"><b>${lead}</b><span>${pivotWhy(r,L)}</span></div>
-    <div class="pv-facts"><div><small>Chance you've found a spot by then (simulation)</small><b>${odds}%</b></div><div><small>${dl?"Need to be there":"Arrival"}</small><b>${dl||"As soon as possible"}</b></div><div><small>Backup</small><b>${backup}</b></div></div>
+    <div class="pv-facts"><div><small>Modeled chance of a spot by then</small><b>${odds.split(" (")[0]}</b></div><div><small>${dl?"Need to be there":"Arrival"}</small><b>${dl||"As soon as possible"}</b></div><div><small>Backup</small><b>${backup}</b></div></div>
     ${pivotChart(r,L)}
-    <p class="fine">Search time: about ${Math.round(s)} min here right now (estimate${r.learned?`, blended with your ${r.learned} logged search${r.learned>1?"es":""}`:""}). The chance assumes spaces open at random; we can't see real spaces.</p></div>`;}
+    <p class="fine">Search time: about ${Math.round(s)} min here right now (estimate${r.learned?`, blended with your ${r.learned} logged search${r.learned>1?"es":""}`:""}). The chance is a model that assumes spaces open at random at that rate; it is not measured, and we can't see real spaces.</p></div>`;}
 
 // ---------- Comparison ----------
 function compareHTML(r,best){
   const opts=[r.circle,r.garage,r.pivot],names={circle:"Street",garage:"Garage",pivot:"Farther out"},ok=o=>!o.na;
   const rows=[["Parked and at the door",o=>Math.round(o.time),v=>v+" min"],["You pay (est.)",o=>Math.round(o.outlay),v=>money(v)],["Walk",o=>o.walk,v=>v+" min"],
-    ["Ticket risk (est.)",o=>Math.round(o.risk*100),v=>v+"%"],["On time",o=>o.late>0?1:0,v=>r.asap?"ASAP":v?"Late":"Yes"],["Total incl. your time",o=>Math.round(o.cost),v=>money(v)]];
+    ["Arrival",o=>o.id,id=>arrival(r,r[id]).short],["Total incl. your time",o=>Math.round(o.cost),v=>money(v)]];
   let html=`<div class="k"></div>`+opts.map(o=>`<div class="h ${o===best?"b opt best":"opt"} ${ok(o)?"":"off"}">${ic(OPT_ICON[o.id])}${names[o.id]}${o===best?`<span class="tag">${r.conflict?"Fastest":"Best"}</span>`:""}</div>`).join("");
   rows.forEach(([k,f,fmt],ri)=>{const vals=opts.map(f),okv=vals.filter((v,i)=>ok(opts[i])),lo=Math.min(...okv);const last=ri===rows.length-1;
     html+=`<div class="k ${last?"last":""}">${k}${last?"*":""}</div>`+opts.map((o,i)=>!ok(o)?`<div class="off ${last?"last":""}">${ri===0?"Not available":"–"}</div>`:`<div class="${o===best?"b ":""}${okv.length>1&&vals[i]===lo&&okv.filter(v=>v===lo).length<okv.length?"win ":""}${last?"last ":""}">${fmt(vals[i])}</div>`).join("");});
   const na=opts.filter(o=>!ok(o));
   return `<div class="cmp" role="table" aria-label="Compare options">${html}</div>
     ${na.length?`<p class="fine">${na.map(o=>`<b>${names[o.id]}:</b> ${esc(o.na)}.`).join(" ")}</p>`:""}
-    <p class="fine">*Total = what you pay + your time at ${money(r.vot)}/hr (including the walk back) + the chance of a ${money(FINE)} ticket + a penalty for being late. It is not a cash amount. Green marks the best in each row. Only options within your ${r.W}-min walk count.</p>`;}
+    <p class="fine">*Total = what you pay + your time at ${money(r.vot)}/hr (including the walk back) + a penalty for being late. It is a modeled cost for comparing options, not a cash amount. Arrival times are estimates; street parking is never guaranteed. Green marks the best in each row. Only options within your ${r.W}-min walk count.</p>`;}
 
 // ---------- Address search: any NYC address or place, as you type ----------
 // Addresses come from NYC Planning's GeoSearch (the city's own address list); places (venues, stations, parks) from
@@ -918,6 +944,16 @@ function compareHTML(r,best){
 let addrState={q:"",items:[],html:"",active:-1},addrSeq=0,addrTimer=null;
 const NYC_BBOX="-74.26,40.49,-73.70,40.92";
 function addrLooksLike(q){return q.trim().length>=3;}
+// A destination that names another state or a city outside the five boroughs is rejected, never matched to a NYC
+// business with a similar name (e.g. "Boston, MA" must not become Boston Consulting Group in Chelsea).
+const US_STATES="AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split(" ");
+const STATE_NAMES=/\b(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington,? d\.?c\.?|west virginia|wisconsin|wyoming)\b/i;
+const NOT_NYC=/^\s*(boston|philadelphia|chicago|los angeles|san francisco|washington|miami|jersey city|hoboken|newark|yonkers|white plains|new rochelle|mount vernon|hempstead|stamford|greenwich|albany|buffalo|rochester|syracuse|long island|westchester|nassau|suffolk)\s*(,|$)/i;
+function outsideNYC(q){const t=q.trim();const m=t.match(/,\s*([A-Za-z]{2})\.?\s*(\d{5})?\s*$/);
+  if(m&&US_STATES.includes(m[1].toUpperCase()))return true;
+  if(/\b(NJ|CT|PA|MA)\s*\d{5}\s*$/i.test(t))return true;
+  return STATE_NAMES.test(t)||NOT_NYC.test(t);}
+const BOROUGHS=/^(manhattan|brooklyn|queens|bronx|the bronx|staten island|new york|new york city)$/i;
 function hl(text,q){const words=q.toLowerCase().split(/\s+/).filter(Boolean);return esc(text).replace(/[A-Za-z0-9']+/g,w=>words.some(x=>w.toLowerCase().startsWith(x))?`<b>${w}</b>`:w);}
 function addrHTML(q){const it=addrState.items;
   if(!it.length)return `<p class="fine">No New York City address or place matches "${esc(q)}". Try the house number and street, like "50 E 28th St", or a place name.</p>`;
@@ -925,17 +961,22 @@ function addrHTML(q){const it=addrState.items;
 function pickAddr(i){const f=addrState.items[i];if(!f)return;const [ar]=nearestArea(f.lat,f.lng);pickArea(ar.id,{label:f.label,short:f.title,lat:f.lat,lng:f.lng});}
 function wireAddr(){document.querySelectorAll("[data-addr]").forEach(b=>b.onclick=()=>pickAddr(+b.dataset.addr));}
 function geoItems(d){return (d&&d.features||[]).filter(f=>f.geometry&&f.geometry.coordinates).map(f=>{const pr=f.properties||{},[lng,lat]=f.geometry.coordinates,t=prettyAddr(pr.name||pr.label);
-  return {kind:"address",title:t,sub:[pr.borough,pr.postalcode].filter(Boolean).join(" "),label:`${t}, ${pr.borough||"New York"}`,lat,lng};});}
-function photonItems(d){return (d&&d.features||[]).filter(f=>f.geometry&&(f.properties||{}).state==="New York").map(f=>{const pr=f.properties,[lng,lat]=f.geometry.coordinates;
-  const street=[pr.housenumber,pr.street].filter(Boolean).join(" "),boro=pr.district||pr.city||pr.locality||"";
-  const title=pr.name||street;return title?{kind:pr.name?"place":"address",title,sub:[pr.name?street:"",boro,pr.postcode].filter(Boolean).join(", "),label:`${title}, ${boro||"New York"}`,lat,lng}:null;}).filter(Boolean);}
+  return {kind:"address",title:t,sub:[pr.borough,pr.postalcode].filter(Boolean).join(" "),label:[t,pr.borough||"New York",pr.postalcode].filter(Boolean).join(", "),lat,lng};});}
+// Places must be inside the five boroughs (OpenStreetMap writes the state as "New York" or "NY"; Westchester and
+// Nassau places carry their own city names and are dropped).
+function photonItems(d){return (d&&d.features||[]).filter(f=>{const pr=f.properties||{};return f.geometry&&/^(new york|ny)$/i.test(pr.state||"")&&BOROUGHS.test(pr.district||pr.city||"")&&(!pr.county||/^(new york|kings|queens|bronx|richmond)( county)?$/i.test(pr.county));}).map(f=>{const pr=f.properties,[lng,lat]=f.geometry.coordinates;
+  const street=[pr.housenumber,pr.street].filter(Boolean).join(" "),boro=/^new york/i.test(pr.district||"")?"":pr.district||(/^new york/i.test(pr.city||"")?"":pr.city)||"";
+  const title=pr.name||street;return title?{kind:pr.name?"place":"address",title,sub:[pr.name?street:"",boro,pr.postcode].filter(Boolean).join(", "),label:[title,pr.name?street:"",boro||"New York",pr.postcode].filter(Boolean).join(", "),lat,lng}:null;}).filter(Boolean);}
 function searchAddress(q){q=q.trim();const el=$("#addrResults");if(!el)return;
   if(!addrLooksLike(q)){addrState={q:"",items:[],html:"",active:-1};el.innerHTML="";return;}
   if(addrState.q===q)return;
+  if(outsideNYC(q)){clearTimeout(addrTimer);++addrSeq;addrState={q,items:[],active:-1,html:`<div class="card empty" role="alert">${ic("info","lg")}<b>"${esc(q)}" is outside New York City</b><span class="fine">Park or Pivot only covers the five boroughs. Enter a New York City address or place.</span></div>`};el.innerHTML=addrState.html;return;}
   const seq=++addrSeq;clearTimeout(addrTimer);
   addrTimer=setTimeout(()=>{const focus=me||{lat:40.754,lng:-73.984};
-    const geo=fetch(`https://geosearch.planninglabs.nyc/v2/autocomplete?text=${encodeURIComponent(q)}&focus.point.lat=${focus.lat}&focus.point.lon=${focus.lng}&size=8`).then(r=>r.ok?r.json():null);
-    const pho=fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=en&bbox=${NYC_BBOX}&lat=${focus.lat}&lon=${focus.lng}`).then(r=>r.ok?r.json():null);
+    // Each service gets 4 s, so one slow service can't hold back the other's results.
+    const within=(u,ms)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).then(r=>r.ok?r.json():null).finally(()=>clearTimeout(tm));};
+    const geo=within(`https://geosearch.planninglabs.nyc/v2/autocomplete?text=${encodeURIComponent(q)}&focus.point.lat=${focus.lat}&focus.point.lon=${focus.lng}&size=8`,4000);
+    const pho=within(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=en&bbox=${NYC_BBOX}&lat=${focus.lat}&lon=${focus.lng}`,4000);
     Promise.allSettled([geo,pho]).then(([g,p])=>{if(seq!==addrSeq)return;
       if(g.status==="rejected"&&p.status==="rejected"){const el=$("#addrResults");if(el)el.innerHTML=`<p class="fine">Address search isn't available right now. Pick a neighborhood below.</p>`;return;}
       const A1=g.status==="fulfilled"?geoItems(g.value):[],B1=p.status==="fulfilled"?photonItems(p.value):[];
@@ -944,9 +985,19 @@ function searchAddress(q){q=q.trim();const el=$("#addrResults");if(!el)return;
       for(const it of order){if(seen.some(s=>Math.abs(s.lat-it.lat)<.0003&&Math.abs(s.lng-it.lng)<.0003&&s.title.toLowerCase()===it.title.toLowerCase()))continue;seen.push(it);merged.push(it);if(merged.length===7)break;}
       addrState={q,items:merged,active:-1};addrState.html=addrHTML(q);
       const el=$("#addrResults");if(el&&view==="where"&&query.trim()===q){el.innerHTML=addrState.html;wireAddr();}});},200);}
-function addrKey(e){const n=addrState.items.length;if(!n||addrState.q!==query.trim())return;
+function addrNote(t){const el=$("#addrResults");if(!el)return;let p=el.querySelector(".addr-note");if(!p){p=document.createElement("p");p.className="hint addr-note";p.setAttribute("role","status");el.prepend(p);}p.textContent=t;}
+function addrKey(e){
+  if(e.key==="Enter"){const q=query.trim();
+    if(!q){e.preventDefault();addrNote("Type a New York City address or place, or pick a neighborhood below.");return;}
+    const hood=AREAS.filter(a=>a.name.toLowerCase().includes(q.toLowerCase()));
+    if(!addrLooksLike(q)){e.preventDefault();if(hood.length===1)pickArea(hood[0].id);else addrNote("Type at least 3 characters, or pick a neighborhood below.");return;}
+    if(addrState.q!==q){e.preventDefault();if(!outsideNYC(q))addrNote("Still searching… choose your destination from the list when it appears.");return;}}
+  const n=addrState.items.length;if(!n||addrState.q!==query.trim())return;
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();addrState.active=(addrState.active+(e.key==="ArrowDown"?1:-1)+n)%n;}
-  else if(e.key==="Enter"){e.preventDefault();pickAddr(addrState.active<0?0:addrState.active);return;}else return;
+  // Enter takes the highlighted result. With several matches and none highlighted it asks the driver to choose,
+  // rather than silently taking the first one.
+  else if(e.key==="Enter"){e.preventDefault();if(addrState.active>=0||n===1){pickAddr(addrState.active<0?0:addrState.active);return;}
+    addrState.active=0;addrState.html=addrHTML(addrState.q);const el=$("#addrResults");if(el){el.innerHTML=addrState.html;wireAddr();}addrNote(`${n} matches. Check the highlighted one is your destination and press Enter again, or tap the right one.`);return;}else return;
   addrState.html=addrHTML(addrState.q);const el=$("#addrResults");if(el){el.innerHTML=addrState.html;wireAddr();}}
 
 // ---------- Timer ----------
@@ -1034,11 +1085,11 @@ function loadNear(p){const key=pointKey(p);
   }).then(d=>{blockReady[key]=d;return d;});
   return blockData[key];}
 function ruleOn(r,dow,min){return (r[1]>>dow&1)&&min>=r[2]&&min<r[3];}
-function clockAt(ms){const d=new Date(ms);return [d.getDay(),d.getHours()*60+d.getMinutes()];}
+function clockAt(ms){const n=nyc(ms);return [n.dow,n.h*60+n.mi];}
 function metersFrom(a,b){return Math.hypot((b.lat-a.lat)*111000,(b.lng-a.lng)*84200);}
 function sideName(s){return {N:"north side",S:"south side",E:"east side",W:"west side"}[s]||"";}
 function orderLoop(list,a){const left=list.slice(),route=[];let at=a;while(left.length){left.sort((x,y)=>metersFrom(at,x.b)-metersFrom(at,y.b));const n=left.shift();route.push(n);at=n.b;}return route;}
-function clockText(ms){const d=new Date(ms);d.setSeconds(0,0);const h=d.getHours(),m=d.getMinutes();if(h===0&&m===0)return "midnight";if(h===12&&m===0)return "noon";return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}).replace(":00","").replace(" ","").toLowerCase();}
+function clockText(ms){const d=new Date(ms);d.setSeconds(0,0);const n=nyc(ms),h=n.h,m=n.mi;if(h===0&&m===0)return "midnight";if(h===12&&m===0)return "noon";return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"}).replace(":00","").replace(" ","").toLowerCase();}
 function blockTitle(b){return `${b.on}<small style="display:block;color:var(--muted);font-size:13px;font-weight:400">${b.from&&b.to?`${b.from} to ${b.to}`:""}${sideName(b.side)?", "+sideName(b.side):""}</small>`;}
 function dirLink(list){const pts=list.map(c=>`${c.b.lat},${c.b.lng}`);const dest=pts.pop();return `https://www.google.com/maps/dir/?api=1&destination=${dest}${pts.length?`&waypoints=${encodeURIComponent(pts.join("|"))}`:""}&travelmode=driving`;}
 function pFound(t,s){return s>0?1-Math.exp(-t/s):1;}          // chance a spot has opened by minute t, if spots open at random (a simulation)
