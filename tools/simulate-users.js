@@ -124,10 +124,10 @@ const server=http.createServer((req,res)=>{
   // Logic checks on the answer screen against the model's own numbers.
   const checkAnswer=async(screen)=>{
     await answerReady();
-    const r=await p.evaluate(()=>{const r=result;const opt=k=>({na:r[k].na||'',cost:r[k].cost,late:r[k].late,walk:r[k].walk,noTime:!!r[k].noTime,time:r[k].time});
+    const r=await p.evaluate(()=>{const r=result;const opt=k=>({na:r[k].na||'',tooLong:r[k].tooLong||'',cost:r[k].cost,late:r[k].late,walk:r[k].walk,noTime:!!r[k].noTime,time:r[k].time});
       return {head:document.querySelector('.rec h1').textContent,limit:(document.querySelector('.rec .limit')||{}).textContent||'',text:document.querySelector('.screen').innerText,
       step:document.querySelector('.screen > p.fine').textContent,best:r.best.id,asap:r.asap,conflict:r.conflict,fb:r.fallback?r.fallback.id:'none',o:{circle:opt('circle'),garage:opt('garage'),pivot:opt('pivot')},
-      beMin:r.beMin,slack:r.slack,asap:r.asap,search:r.search,W:r.W,area:placeOf().short,when:trip.when,bestRows:document.querySelectorAll('.opt.best').length,hasStart:!!document.querySelector('#startLive'),start:r.ctx.start,end:r.ctx.end};});
+      beMin:r.beMin,tol:r.tol,slack:r.slack,asap:r.asap,search:r.search,W:r.W,area:placeOf().short,when:trip.when,bestRows:document.querySelectorAll('.opt.best').length,hasStart:!!document.querySelector('#startLive'),start:r.ctx.start,end:r.ctx.end};});
     stats.answers++;bump(stats.rec,r.head);stats.recByWhen[r.when]=stats.recByWhen[r.when]||{};bump(stats.recByWhen[r.when],r.best);if(r.conflict)bump(stats.conflicts,r.conflict);
     const avail=Object.entries(r.o).filter(([k,o])=>!o.na);
     if(r.o.pivot.na)stats.noWalk++;
@@ -142,12 +142,14 @@ const server=http.createServer((req,res)=>{
     if(r.conflict==='late'&&r.beMin>0)note(u,'logic',`${screen}: everything is late but the street still gets ${r.beMin.toFixed(1)} min`);
     // Only options that exist and fit the walk limit may win, and an on-time option beats a late one.
     // Circling with no time left to switch to an on-time backup is not a safe option, so it can't be the cheapest one.
-    if(!r.conflict&&r.asap){const fastest=Math.min(...avail.map(([k,o])=>o.time));if(r.o[r.best].time>fastest+0.01)note(u,'logic',`"Now" recommends ${r.best} (${r.o[r.best].time} min) but ${fastest} min is possible`);}
-    if(!r.conflict&&!r.asap){const onTime=avail.filter(([k,o])=>!(o.late>0)&&!o.noTime);
+    if(!r.conflict&&r.asap){const fastest=Math.min(...avail.filter(([k,o])=>!o.tooLong).map(([k,o])=>o.time));if(r.o[r.best].time>fastest+0.01)note(u,'logic',`"Now" recommends ${r.best} (${r.o[r.best].time} min) but ${fastest} min is possible`);}
+    if(!r.conflict&&!r.asap){const onTime=avail.filter(([k,o])=>!(o.late>0)&&!o.noTime&&!o.tooLong);
       if(r.best==='circle'&&r.o.circle.noTime)note(u,'logic','recommends circling with no time to switch to the backup');const sure=onTime.filter(([k,o])=>r.slack-o.time>2),pool=sure.length?sure:onTime,minCost=Math.min(...pool.map(([k,o])=>o.cost));   // an option with 2 min or less to spare only wins when nothing on time leaves more
       if(r.o[r.best].na)note(u,'logic',`recommends ${r.best}, which isn't available: ${r.o[r.best].na}`);
       if(r.o[r.best].walk>r.W)note(u,'logic',`recommends ${r.best} with a ${r.o[r.best].walk} min walk over the ${r.W} min limit`);
       if(r.o[r.best].late>0)note(u,'logic',`recommends ${r.best}, which is late, while an on-time option exists`);
+      if(r.o[r.best].tooLong)note(u,'logic',`recommends ${r.best} although ${r.o[r.best].tooLong}`);
+      if(r.beMin>r.tol+1e-9)note(u,'logic',`limit ${r.beMin} over the ${r.tol} min search limit`);
       if(r.o[r.best].cost-minCost>0.01)note(u,'logic',`best ${r.best} costs ${r.o[r.best].cost.toFixed(1)} but the cheapest dependable on-time option is ${minCost.toFixed(1)}`);}
     avail.forEach(([k,o])=>{if(o.walk>r.W)note(u,'logic',`${k} offered with a ${o.walk} min walk over the ${r.W} min limit`);});
     if(r.beMin>45)note(u,'logic',`limit ${r.beMin.toFixed(0)} min is over the 45 min cap`);
@@ -235,7 +237,7 @@ const server=http.createServer((req,res)=>{
    // reload persistence
    if(Math.random()<.3){const hadLive=await p.evaluate(()=>!!live);await p.reload({waitUntil:'domcontentloaded'});await p.waitForTimeout(150);await check('reload');
      if(hadLive)await expectView('timer','reload with timer running');}
-  }catch(e){note(u,'crash',e.message.split('\n')[0]);}
+  }catch(e){note(u,'crash',e.message.split('\n').filter(l=>/^page\.|waiting for|element is/.test(l.trim())).slice(0,3).join(' | '));}
   try{const snd=await p.evaluate(()=>window.__audio||[]);if(snd.length)note(u,'audio',`page tried to make sound: ${[...new Set(snd)].join(', ')}`);}catch(e){}
   await ctx.close();
  }
