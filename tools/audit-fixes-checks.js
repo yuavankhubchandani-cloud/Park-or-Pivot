@@ -11,10 +11,10 @@ const CPW={lat:40.781324,lng:-73.973988,label:"200 Central Park West, Manhattan,
 const ESB={lat:40.748441,lng:-73.985664,label:"Empire State Building, 20 West 34th Street, Manhattan",short:"Empire State Building"};
 const FIDI={lat:40.70735,lng:-74.00995,label:"Pine St & Nassau St area (Pine and Cedar Streets), Manhattan",short:"Pine & Cedar Streets"};
 const BUSH={lat:40.69445,lng:-73.92105,label:"Bushwick, Brooklyn",short:"Bushwick"};
-(async()=>{await new Promise(r=>srv.listen(0,"127.0.0.1",r));const URL=`http://localhost:${srv.address().port}/`;
+(async()=>{await new Promise(r=>srv.listen(0,"127.0.0.1",r));const URL=process.env.BASE||`http://localhost:${srv.address().port}/`;   // BASE=<live url> tests the deployed site
  const b=await chromium.launch();
  const fresh=async(when,vp)=>{const ctx=await b.newContext({viewport:vp||{width:390,height:844},timezoneId:"UTC"});const p=await ctx.newPage();p.errs=[];p.on("pageerror",e=>p.errs.push(e.message));
-   await p.clock.install({time:when});await p.clock.pauseAt(when);await p.goto(URL);await p.waitForFunction(()=>typeof go==="function");
+   await p.clock.install({time:when});await p.clock.pauseAt(when);await p.goto(URL+(process.env.BASE?"?v="+Date.now():""));await p.waitForFunction(()=>typeof go==="function");
    await p.evaluate(()=>{localStorage.clear();});await p.reload();await p.waitForFunction(()=>typeof go==="function");return p;};
  // Plan a trip exactly as the trip screen does, then wait for the answer (all data loaded).
  const plan=async(p,d,dur,mins,set)=>{await p.evaluate(([d,dur,mins,set])=>{Object.assign(settings,{walk:10,maxSearch:15,vot:25},set||{});const [ar]=nearestArea(d.lat,d.lng);pickArea(ar.id,d);trip.dur=dur;trip.mins=mins;go("answer");},[d,dur,mins,set]);
@@ -120,5 +120,5 @@ const BUSH={lat:40.69445,lng:-73.92105,label:"Bushwick, Brooklyn",short:"Bushwic
    ok("H: no page errors",!p.errs.length,p.errs.join("; "));await p.context().close();}
 
  console.log(res.join("\n"));console.log(`${res.filter(x=>x.startsWith("PASS")).length}/${res.length} passed`);
- fs.writeFileSync(path.join(ROOT,"tools","audit-fixes-results.txt"),res.join("\n")+"\n\nDETAIL\n"+detail.join("\n"));
+ fs.writeFileSync(path.join(ROOT,"tools",process.env.BASE?"audit-fixes-results-live.txt":"audit-fixes-results.txt"),res.join("\n")+"\n\nDETAIL\n"+detail.join("\n"));
  await b.close();srv.close();})();
