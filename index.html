@@ -415,7 +415,7 @@ h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
 @media (min-width:1000px){.app,.bar>div{max-width:1100px}.screen{max-width:640px;margin-left:auto;margin-right:auto;width:100%}
   .screen.answer{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
   .screen.answer>.col-side{position:sticky;top:84px}}
-.btn:disabled{opacity:.45;cursor:not-allowed}.prefs .link{font-size:inherit}.costs{margin-top:10px}.costs summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--text2);display:flex;align-items:center;gap:4px;list-style:none}.costs summary::-webkit-details-marker{display:none}.cost-rows{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px;font-size:14px}.cost-rows>div{display:flex;justify-content:space-between;gap:10px}.cost-rows small{color:var(--muted)}.cost-rows .tot{border-top:1px solid var(--line);padding-top:6px;font-weight:700}.rec .arrive{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--text2)}.stat .fine{display:block;font-size:11.5px;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
+.seg.wrap{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.btn:disabled{opacity:.45;cursor:not-allowed}.prefs .link{font-size:inherit}.costs{margin-top:10px}.costs summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--text2);display:flex;align-items:center;gap:4px;list-style:none}.costs summary::-webkit-details-marker{display:none}.cost-rows{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px;font-size:14px}.cost-rows>div{display:flex;justify-content:space-between;gap:10px}.cost-rows small{color:var(--muted)}.cost-rows .tot{border-top:1px solid var(--line);padding-top:6px;font-weight:700}.rec .arrive{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--text2)}.stat .fine{display:block;font-size:11.5px;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -618,8 +618,8 @@ const BUFFER=2;             // minutes kept in reserve when timing a switch, bec
 const GARAGE_IN=4;             // minutes to drive into a garage and hand over the car (estimate)
 const FOOT="https://routing.openstreetmap.de/routed-foot/table/v1/foot/";   // OpenStreetMap walking routes (free, no key)
 let garageData=null, aspData=null;
-function loadGarages(){if(!garageData)garageData=fetch("data/garages.json").then(r=>r.ok?r.json():null).catch(()=>null);return garageData;}
-function loadAsp(){if(!aspData)aspData=fetch("data/asp.json").then(r=>r.ok?r.json():null).then(d=>d&&Object.assign(d,{set:new Set(d.dates)})).catch(()=>null);return aspData;}
+function loadGarages(){if(!garageData)garageData=getJSON("data/garages.json").then(d=>{if(!d)garageData=null;return d;});return garageData;}
+function loadAsp(){if(!aspData)aspData=getJSON("data/asp.json").then(d=>{if(!d){aspData=null;return null;}return Object.assign(d,{set:new Set(d.dates)});});return aspData;}
 function coverage(P){const [a,km]=nearestArea(P.lat,P.lng);return {a,km,inside:km<=COVER_KM};}
 function ymdLocal(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
 // The parking window: from now (you could park any time from now) until the end of your stay after the time you need to be there.
@@ -684,7 +684,8 @@ function garagePrice(g,dur){
 async function prepare(){
   const P=placeOf(),cov=coverage(P),w=windowOf(trip);
   const [data,gd,asp]=await Promise.all([loadNear(P),loadGarages(),loadAsp()]);
-  const ctx={P,cov,start:w.start,end:w.end,signs:!!(data&&data.blocks),aspKnown:!!asp,aspOffToday:asp?asp.set.has(nycHour(w.start).ymd):null,blocks:data&&data.blocks||[],hunt:[],zones:[],garages:[],rejected:{asp:0,ban:0,max:0},rejectedEx:[],unread:0,partOut:0,partEx:[],routed:false};
+  if(!(data&&data.blocks)&&!gd)throw new Error("no data");
+  const ctx={P,cov,start:w.start,end:w.end,signs:!!(data&&data.blocks),aspKnown:!!asp,garagesKnown:!!gd,aspOffToday:asp?asp.set.has(nycHour(w.start).ymd):null,blocks:data&&data.blocks||[],hunt:[],zones:[],garages:[],rejected:{asp:0,ban:0,max:0},rejectedEx:[],unread:0,partOut:0,partEx:[],routed:false};
   if(ctx.signs){
     const seen=new Set(),ok=[];
     for(const b of ctx.blocks){const m=metersFrom(P,b);if(m>1400)continue;
@@ -720,7 +721,7 @@ async function prepare(){
   ctx.hunt.sort((x,y)=>x.walk-y.walk);ctx.garages.sort((x,y)=>x.walk-y.walk);
   return ctx;}
 function prepareTrip(key){if(ctxPending[key])return;ctxPending[key]=prepare().then(ctx=>{ctxCache[key]=ctx;if(view==="answer"&&ctxKey()===key)render();})
-  .catch(()=>{ctxCache[key]={failed:true};if(view==="answer"&&ctxKey()===key)render();});}
+  .catch(()=>{ctxCache[key]={failed:true};delete ctxPending[key];if(view==="answer"&&ctxKey()===key)render();});}
 
 // The decision. Only options that really exist and fit the walk limit can win; lateness is checked against the deadline.
 function calc(t,ctx){
@@ -753,7 +754,7 @@ function calc(t,ctx){
     if(alt>tol)pivot.tooLong=tol<1?"You chose not to search for street parking":`A spot farther out usually takes about ${alt} min to find, more than the ${tol} min you're willing to look`;}
   const garage={id:"garage",name:"Take the garage"};
   const gOK=ctx.garages.filter(g=>g.walk<=W);
-  if(!ctx.garages.length)garage.na="No garage we can locate is near this address";
+  if(!ctx.garages.length)garage.na=ctx.garagesKnown===false?"Garage records didn't load":"No garage we can locate is near this address";
   else if(!gOK.length)garage.na=`The nearest garage we know is a ${ctx.garages[0].walk}-min walk, over your ${W}-min limit`;
   else{const g=gOK.reduce((m,g)=>g.price+(g.walk*2/60)*vot<m.price+(m.walk*2/60)*vot?g:m,gOK[0]);
     Object.assign(garage,{time:GARAGE_IN+g.walk,walk:g.walk,outlay:g.price,risk:0,g,est:g.est});priced(garage);}
@@ -871,16 +872,17 @@ function answer(){
   const top=`<div class="row-between"><button class="backlink" data-go="trip">${ic("back","sm")}Edit trip</button><button class="iconbtn" id="shareBtn" aria-label="Share">${ic("share")}</button></div>
     <p class="fine" style="margin-top:-8px">${esc(P.short)} · ${DUR_LABEL[trip.dur]} · ${!trip.mins?"as soon as possible":"be there by "+clockText(trip.by)}${leadLeft(trip)>=1?` · planning ahead: reaching the area around ${clockText(trip.arriveAt)}`:""}</p>`;
   if(!ctx||ctx.failed){result=null;if(!ctx)prepareTrip(key);
-    return `<section class="screen answer">${top}<div class="card pad loading" id="loadingCard">${ctx?`<b>Something went wrong loading this trip.</b><button class="btn soft" data-go="trip">Try again</button>`:`<span class="spinner" aria-hidden="true"></span><b>Checking city sign records and walking routes…</b><span class="fine">We only show an answer once every option is checked.</span>`}</div></section>`;}
+    return `<section class="screen answer">${top}<div class="card pad loading" id="loadingCard">${ctx?`<b>${navigator.onLine===false?"You're offline.":"Something went wrong loading this trip."}</b><span class="fine">${navigator.onLine===false?"Answers need the city's sign records and walking routes. Nothing is guessed while you're offline: connect and try again.":"The sign records or walking routes didn't load. Nothing is guessed in their place."}</span><button class="btn soft" id="retryLoad">Try again</button>`:`<span class="spinner" aria-hidden="true"></span><b>Checking city sign records and walking routes…</b><span class="fine">We only show an answer once every option is checked.</span>`}</div></section>`;}
   result=calc(trip,ctx);const r=result,{circle,garage,pivot,a,W}=r,best=r.best,mins=Math.round(r.search);
   const fb=r.fallback,fbName=fb?(fb.id==="garage"?`the garage at ${garageLabel(fb.g)}`:"parking farther out"):"";
   const deadline=r.asap?"":clockText(trip.by);
   if(r.conflict!=="coverage")store.set("lastResult",{trip:{...trip},bestName:r.conflict?"No option fits":HEAD[best.id],t:Date.now()});
   // One history entry per trip: re-opening the answer updates it, and the timer's outcome later replaces it.
   {const h=store.get("history",[]),same=x=>x&&x.id&&x.id===trip.hid&&x.trip.area===trip.area&&x.trip.dur===trip.dur&&JSON.stringify(x.trip.dest||null)===JSON.stringify(trip.dest||null);
-   const i=h.findIndex(same),plan="Planned: "+(r.conflict?"no option fit":HEAD[best.id]);
-   if(i<0){trip.hid="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);store.set("lastTrip",trip);h.unshift({id:trip.hid,trip:{...trip},bestName:plan,planned:true,t:Date.now()});}
-   else if(h[i].planned)Object.assign(h[i],{trip:{...trip},bestName:plan});
+   const i=h.findIndex(same),plan="Planned: "+(r.conflict?"no option fit":HEAD[best.id]),
+     rec=r.conflict?null:best.id,pred=r.conflict?null:{search:best.id==="garage"?0:Math.round(best.search!=null?best.search:r.search),walk:Math.round(best.walk),pay:Math.round(best.outlay),limit:Math.round(r.beMin||0),est:!!best.est};
+   if(i<0){trip.hid="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);store.set("lastTrip",trip);h.unshift({id:trip.hid,trip:{...trip},bestName:plan,planned:true,rec,pred,t:Date.now()});}
+   else if(h[i].planned)Object.assign(h[i],{trip:{...trip},bestName:plan,rec,pred});
    store.set("history",h.slice(0,20));}
   let card,primary="",limit="";
   if(r.conflict==="coverage"){
@@ -1049,7 +1051,8 @@ function searchAddress(q){q=q.trim();const el=$("#addrResults");if(!el)return;
   if(addrState.q===q)return;
   if(outsideNYC(q)){clearTimeout(addrTimer);++addrSeq;addrState={q,items:[],active:-1,html:`<div class="card empty" role="alert">${ic("info","lg")}<b>"${esc(q)}" is outside New York City</b><span class="fine">Park or Pivot only covers the five boroughs. Enter a New York City address or place.</span></div>`};el.innerHTML=addrState.html;return;}
   const seq=++addrSeq;clearTimeout(addrTimer);
-  addrTimer=setTimeout(()=>{const focus=me||{lat:40.754,lng:-73.984};
+  addrTimer=setTimeout(()=>{// rank nearby results first, using your position rounded to about 1 km (never the exact point)
+    const focus=me?{lat:+me.lat.toFixed(2),lng:+me.lng.toFixed(2)}:{lat:40.754,lng:-73.984};
     // Each service gets 4 s, so one slow service can't hold back the other's results.
     const within=(u,ms)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).then(r=>r.ok?r.json():null).finally(()=>clearTimeout(tm));};
     const geo=within(`https://geosearch.planninglabs.nyc/v2/autocomplete?text=${encodeURIComponent(q)}&focus.point.lat=${focus.lat}&focus.point.lon=${focus.lng}&size=8`,4000);
@@ -1085,6 +1088,11 @@ function timer(){
         :`<div class="card empty">${ic("timer","lg")}<b>No search to time</b><span class="fine">Plan a trip first. The timer is offered only when circling makes sense.</span><button class="btn soft" data-go="where" style="margin-top:6px">Plan a trip</button></div>`}
     </section>`; }
   const be=Math.max(1,live.beMin), a=A(live.area), walk=live.fb==="pivot";
+  if(staleLive())return `<section class="screen"><div class="card pad" style="display:flex;flex-direction:column;gap:12px">
+      <b>Are you still searching in ${a.name}?</b>
+      <p class="fine">This search started ${Math.round(elapsed()/60)} min ago, well past its ${Math.round(be)}-min limit. Its advice is out of date, so it isn't shown until you confirm.</p>
+      <button class="btn primary" id="endStale">No, end it (not counted as parked)</button>
+      <button class="btn secondary" id="keepLive">Yes, keep timing</button></div></section>`;
   return `<section class="screen">
     <div class="card session">
       <div class="row-between"><div><b>${a.name}</b><p class="hint">Searching for a spot</p></div><span class="badge accent" id="liveBadge">Searching</span></div>
@@ -1097,21 +1105,40 @@ function timer(){
       <button class="btn text" id="cancelLive">Cancel timer</button>
     </div>
     <p class="fine">Tap Found a spot only once you've parked: that search time is saved, so estimates for ${a.name} get better.</p>
+    <p class="fine">Don't tap or read the screen while you're driving: have a passenger use it, or pull over somewhere safe. The timer counts from when you started, so it stays correct after a refresh or switching apps. Alerts while the app is in the background or the phone is locked aren't guaranteed on every phone, so keep your limit (${Math.round(be)} min${live.by?`, be there by ${clockText(live.by)}`:""}) in mind.</p>
   </section>`;
 }
 
 // ---------- Trips ----------
 function outcomeTxt(x){const o=x.outcome||"";if(!o)return (x.bestName||"").replace(/^Planned: /,"Planned (not confirmed): ");
   if(/^Found/.test(o))return o.replace(/^Found a spot/,"Parked on the street (you confirmed)");if(/^Cancelled/.test(o))return o;if(/^Stopped/.test(o))return o+" (not confirmed parked)";return o;}
+// Field validation: after a real trip the driver can record what actually happened. Nothing is sent anywhere;
+// it stays on this device until they download it from Settings to share with the study.
+const FIELD_Q=[["parked","Where did you park?",[["street","Street, near the destination"],["pivot","Street, farther out"],["garage","Garage"],["none","Didn't park"]]],
+  ["followed","Did you follow the app's recommendation?",[["yes","Yes"],["partly","Partly"],["no","No"]]],
+  ["ontime","Did you get there on time?",[["yes","Yes"],["no","No"],["na","No deadline"]]],
+  ["again","Would you use Park or Pivot again?",[["yes","Yes"],["maybe","Maybe"],["no","No"]]]];
+function fieldTarget(h){return h.findIndex(x=>!x.sample&&!x.field&&x.rec&&Date.now()-x.t<48*3600000);}
+function fieldCard(h){const i=fieldTarget(h);if(i<0)return "";const x=h[i],d=fieldDraft.i===i?fieldDraft:(fieldDraft={i});
+  return `<div class="card pad fieldlog" id="fieldCard" data-i="${i}" style="display:flex;flex-direction:column;gap:12px">
+    <div><b>What actually happened?</b><p class="fine">${esc((x.trip.dest&&x.trip.dest.short)||A(x.trip.area).name)} · the app said ${esc(HEAD[x.rec]||"")}. Optional: it helps check the app against real trips. Saved only on this device.</p></div>
+    ${FIELD_Q.map(([k,q,opts])=>`<div class="field"><label>${q}</label><div class="seg wrap" data-fq="${k}">${opts.map(([v,l])=>`<button data-v="${v}" class="${d[k]===v?"on":""}">${l}</button>`).join("")}</div></div>`).join("")}
+    <div class="field"><label for="fPaid">What you paid for parking</label><div class="money"><span>$</span><input id="fPaid" type="number" inputmode="decimal" min="0" max="300" step="1" value="${d.paid!=null?d.paid:""}" placeholder="0"></div></div>
+    <div class="field"><label for="fSearch">Minutes spent looking for a spot</label><div class="money"><input id="fSearch" type="number" inputmode="numeric" min="0" max="120" step="1" value="${d.search!=null?d.search:x.searched!=null?x.searched:""}"><span>min</span></div></div>
+    <div class="field"><label for="fWalk">Minutes walking from where you parked</label><div class="money"><input id="fWalk" type="number" inputmode="numeric" min="0" max="60" step="1" value="${d.walk!=null?d.walk:""}"><span>min</span></div></div>
+    <div class="row-between" style="gap:10px"><button class="btn secondary" id="fieldSkip">Skip</button><button class="btn primary" id="fieldSave">Save</button></div>
+  </div>`;}
+let fieldDraft={};
 function history(){const h=store.get("history",[]),obs=store.get("obs",[]);
   const found=h.filter(x=>/^Found/.test(x.outcome||"")).length;
   const avg=obs.length?Math.round(obs.reduce((s,o)=>s+o.min,0)/obs.length):null;
   const when=t=>new Date(t).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
   return `<section class="screen"><div class="row-between"><h1>Trips</h1>${h.length?`<button class="link" id="clearHist">Clear</button>`:""}</div>
+  ${fieldCard(h)}
   ${h.length?savingsHTML(h):""}
   ${h.some(x=>x.sample)?"":`<button class="btn soft" id="sampleBtn">${ic("list")}Add sample trips (demo)</button>`}
   ${h.length?`<h3>History</h3><div class="kpis"><div class="card kpi"><small>Trips</small><b>${h.length}</b></div><div class="card kpi"><small>Confirmed street spots</small><b>${found}</b></div><div class="card kpi"><small>Avg search</small><b>${avg==null?"–":avg+" min"}</b></div></div>
-  <div class="list">${h.map((x,i)=>`<button class="item" data-load="${i}"><span class="item-icon ${x.outcome?"accent":""}">${ic(x.outcome?(/^Found/.test(x.outcome)?"check":/farther/.test(x.outcome)?"walk":"garage"):"recent")}</span><span class="item-main"><b>${esc((x.trip.dest&&x.trip.dest.short)||A(x.trip.area).name)}</b><small>${esc(outcomeTxt(x))} · ${when(x.t)}</small></span>${ic("chev","chev")}</button>`).join("")}</div>`
+  <div class="list">${h.map((x,i)=>`<button class="item" data-load="${i}"><span class="item-icon ${x.outcome?"accent":""}">${ic(x.outcome?(/^Found/.test(x.outcome)?"check":/^(Cancelled|Timer ended)/.test(x.outcome)?"recent":/farther/.test(x.outcome)?"walk":"garage"):"recent")}</span><span class="item-main"><b>${esc((x.trip.dest&&x.trip.dest.short)||A(x.trip.area).name)}</b><small>${esc(outcomeTxt(x))} · ${when(x.t)}</small></span>${ic("chev","chev")}</button>`).join("")}</div>`
   :`<div class="card empty">${ic("list","lg")}<b>No trips yet</b><span class="fine">Plans and timer results show up here.</span><button class="btn soft" data-go="where" style="margin-top:6px">Plan a trip</button></div>`}
   </section>`;}
 
@@ -1125,6 +1152,8 @@ function settingsScreen(){const obs=store.get("obs",[]);
         <div class="money" style="margin-top:8px"><span>Other:</span><input id="tolIn" type="number" inputmode="numeric" min="0" max="45" step="1" value="${tolOf()}"><span>min</span></div></div>
       <div class="field"><label for="vot">My time is worth</label><div class="money"><span>$</span><input id="vot" type="number" inputmode="decimal" min="5" max="200" step="5" value="${settings.vot}"><span>/ hour</span></div><p class="fine">Used to weigh minutes spent circling against money. Between $5 and $200.</p></div>
     </div>
+    <div class="group"><div><b>Your data</b><p class="fine">Stored only on this device: your settings, the last trip, up to 20 trips with anything you record about them, and up to 50 logged search times. Your location is used on this device to pick the nearest neighborhood and is never stored; address searches get it rounded to about 1 km so nearby results come first. Addresses you type go to NYC's address search and Photon; your destination (or your location, if you choose it as the destination) goes to OpenStreetMap walking-route services and Google Maps.</p></div>
+      <div class="row-between" style="gap:10px;margin-top:8px"><button class="btn soft" id="exportBtn">Download my trip log</button><button class="btn danger" id="wipeBtn">Delete all data</button></div></div>
     <div class="group"><div class="row-between"><div><b>Learned search times</b><p class="fine">${obs.length?`${obs.length} logged search${obs.length>1?"es":""}`:"None yet"}</p></div><button class="btn soft" id="forgetBtn" style="width:auto;min-height:40px;padding:8px 14px">Reset</button></div></div>
   </div>
   <p class="fine">Park or Pivot is a prototype from NYU SPS Schack Institute of Real Estate. Search times are estimates; garage prices are SpotHero "from" rates (Dec 2026) where listed. The app never plays sound.</p>
@@ -1136,7 +1165,7 @@ let mapSel=null, mapChipX=null, mapHeat=true;
 function map(){
   const now=autoWhen();
   const sel=mapSel?A(mapSel):trip.area?A(trip.area):null;
-  const q=!mapSel&&dest()?`parking garage near ${dest().label}, New York, NY`:sel?`parking garage near ${sel.name}, New York, NY`:me?`parking garage near ${me.lat.toFixed(5)},${me.lng.toFixed(5)}`:"parking garage, Midtown Manhattan, New York, NY";
+  const q=!mapSel&&dest()?`parking garage near ${dest().label}, New York, NY`:sel?`parking garage near ${sel.name}, New York, NY`:"parking garage, Midtown Manhattan, New York, NY";
   const [lv,cls]=sel?level(sel.search[now]):[];
   return `<section class="screen">
     <div><h1>Map</h1><p class="sub">Pick a neighborhood. Street colors show how hard parking is, block by block, right now.</p></div>
@@ -1155,15 +1184,18 @@ function map(){
 // Rules are [kind, dayMask, startMin, endMin, maxHours]; kind is "ban", "meter" or "limit" (see tools/build-blocks.js).
 // The street data is cut into tiles of about 1.3 km (tools/build-blocks.js); a plan loads the 3x3 tiles around the destination.
 let tileIndex=null;const tileData={},blockData={},blockReady={};
-function loadTileIndex(){if(!tileIndex)tileIndex=fetch("data/tiles/index.json").then(r=>r.ok?r.json():null).catch(()=>null);return tileIndex;}
-function loadTile(k){if(!tileData[k])tileData[k]=fetch(`data/tiles/${k}.json`).then(r=>r.ok?r.json():null).catch(()=>null);return tileData[k];}
+// A download that fails isn't cached: the next trip, or Try again, fetches it again.
+function getJSON(u){return fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);}
+function loadTileIndex(){if(!tileIndex)tileIndex=getJSON("data/tiles/index.json").then(d=>{if(!d)tileIndex=null;return d;});return tileIndex;}
+function loadTile(k){if(!tileData[k])tileData[k]=getJSON(`data/tiles/${k}.json`).then(d=>{if(!d)delete tileData[k];return d;});return tileData[k];}
 function pointKey(p){return p.lat.toFixed(4)+","+p.lng.toFixed(4);}
 function loadNear(p){const key=pointKey(p);
   if(!blockData[key])blockData[key]=loadTileIndex().then(ix=>{if(!ix)return null;
     const ty=Math.floor(p.lat/ix.tlat),tx=Math.floor(p.lng/ix.tlng),have=new Set(ix.tiles),keys=[];
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const k=`${ty+dy}_${tx+dx}`;if(have.has(k))keys.push(k);}
-    return Promise.all(keys.map(loadTile)).then(ts=>({built:ix.built,blocks:ts.filter(Boolean).flatMap(t=>t.blocks)}));
-  }).then(d=>{blockReady[key]=d;return d;});
+    // every tile around the destination must load: a missing tile would silently drop its blocks
+    return Promise.all(keys.map(loadTile)).then(ts=>ts.every(Boolean)?{built:ix.built,blocks:ts.flatMap(t=>t.blocks)}:null);
+  }).then(d=>{if(d)blockReady[key]=d;else delete blockData[key];return d;});
   return blockData[key];}
 function ruleOn(r,dow,min){return (r[1]>>dow&1)&&min>=r[2]&&min<r[3];}
 function clockAt(ms){const n=nyc(ms);return [n.dow,n.h*60+n.mi];}
@@ -1321,7 +1353,7 @@ function wire(){
     const ht=$("#heatToggle"); if(ht) ht.onchange=()=>{const x=row.scrollLeft;mapHeat=ht.checked;render();$("#chiprow").scrollLeft=x;};
     drawHeat();
     document.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>pickArea(b.dataset.area));
-    const ml=$("#mapLoc"); if(ml) ml.onclick=()=>{if(!navigator.geolocation){toast("Location isn't available on this device.");return;}navigator.geolocation.getCurrentPosition(pos=>{me={lat:pos.coords.latitude,lng:pos.coords.longitude};store.set("locOK",true);let best=null,bd=1e9;AREAS.forEach(a=>{const d=Math.hypot((a.lat-me.lat)*111,(a.lng-me.lng)*85);if(d<bd){bd=d;best=a;}});if(bd<=40)mapSel=best.id;else toast("You're outside New York. Showing parking near you.");render();},()=>toast("Location is off for this app."),{timeout:8000});};
+    const ml=$("#mapLoc"); if(ml) ml.onclick=()=>{if(!navigator.geolocation){toast("Location isn't available on this device.");return;}navigator.geolocation.getCurrentPosition(pos=>{me={lat:pos.coords.latitude,lng:pos.coords.longitude};store.set("locOK",true);let best=null,bd=1e9;AREAS.forEach(a=>{const d=Math.hypot((a.lat-me.lat)*111,(a.lng-me.lng)*85);if(d<bd){bd=d;best=a;}});if(bd<=40){mapSel=best.id;render();}else{me=null;toast("You're outside New York City. Park or Pivot only covers the five boroughs.");}},()=>toast("Location is off for this app."),{timeout:8000});};
   }
   if(view==="answer"){
     const sl=$("#startLive"); if(sl) sl.onclick=startLive;
@@ -1333,8 +1365,13 @@ function wire(){
       else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast("Copied to clipboard")).catch(()=>toast("Couldn't copy"));
       else toast("Sharing isn't available here");};
   }
+  {const rl=$("#retryLoad");if(rl)rl.onclick=()=>{delete ctxCache[ctxKey()];render();};}
   if(view==="timer"&&!live){const sl=$("#startLive");if(sl)sl.onclick=startLive;}
-  if(view==="timer"&&live){
+  if(view==="timer"&&live&&staleLive()){
+    $("#keepLive").onclick=()=>{live.ok=true;store.set("live",live);render();};
+    $("#endStale").onclick=()=>endLive(`Timer ended when reopened after ${fmtClock(elapsed())} (not confirmed parked)`);
+  }
+  else if(view==="timer"&&live){
     // A logged search only teaches the estimate for its own neighborhood, and only when the trip was inside it (not just nearest to it).
     $("#foundBtn").onclick=()=>{const d=live.trip.dest,near=!d||nearestArea(d.lat,d.lng)[1]<=1.2;if(near){const o=store.get("obs",[]);o.push({area:live.area,when:live.trip.when,min:Math.max(1,Math.round(elapsed()/60))});store.set("obs",o.slice(-50));}endLive("Found a spot after "+fmtClock(elapsed()));};
     $("#pivotBtn").onclick=()=>{const fb=live.fb;setTimeout(()=>endLive(`Stopped searching after ${fmtClock(elapsed())}${fb==="pivot"?" · went to park farther out":fb==="garage"?" · headed to the garage":""}`),300);};
@@ -1342,6 +1379,13 @@ function wire(){
     tickLive();
   }
   if(view==="history"){document.querySelectorAll("[data-load]").forEach(b=>b.onclick=()=>{const h=store.get("history",[]);trip=Object.assign({},trip,h[+b.dataset.load].trip,{by:null,hid:null});store.set("lastTrip",trip);go("answer");});const c=$("#clearHist");if(c)c.onclick=()=>{store.set("history",[]);render();toast("Trips cleared");};
+    const fc=$("#fieldCard");if(fc){const i=+fc.dataset.i,num=(id,max)=>{const v=$(id).value.trim();if(v==="")return null;const n=Math.round(+v);return isFinite(n)?Math.max(0,Math.min(max,n)):null;};
+      const keep=()=>{fieldDraft.paid=num("#fPaid",300);fieldDraft.search=num("#fSearch",120);fieldDraft.walk=num("#fWalk",60);};
+      fc.querySelectorAll("[data-fq] button").forEach(b=>b.onclick=()=>{keep();fieldDraft[b.parentElement.dataset.fq]=b.dataset.v;render();});
+      $("#fieldSkip").onclick=()=>{const h=store.get("history",[]);if(h[i]){h[i].field={skipped:true};store.set("history",h);}fieldDraft={};render();};
+      $("#fieldSave").onclick=()=>{keep();const f={};["parked","followed","ontime","again","paid","search","walk"].forEach(k=>{if(fieldDraft[k]!=null)f[k]=fieldDraft[k];});
+        if(!Object.keys(f).length){toast("Answer at least one question, or tap Skip.");return;}
+        const h=store.get("history",[]);if(h[i]){h[i].field=Object.assign(f,{at:Date.now()});store.set("history",h);}fieldDraft={};render();toast("Saved on this device");};}
     const sb=$("#sampleBtn");if(sb)sb.onclick=()=>{store.set("history",sampleTrips().concat(store.get("history",[])).slice(0,20));render();toast("Sample trips added");};}
   if(view==="insights")fillInsights();
   if(view==="settings"){
@@ -1349,14 +1393,19 @@ function wire(){
     document.querySelectorAll("[data-set]").forEach(seg=>seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=seg.dataset.set;settings[k]=k==="mode"?b.dataset.v:+b.dataset.v;seg.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));store.set("settings",settings);if(k==="maxSearch")render();}));
     document.querySelectorAll("[data-theme-v]").forEach(b=>b.onclick=()=>{setTheme(b.dataset.themeV);render();});
     $("#tolIn").onchange=e=>{settings.maxSearch=Math.max(0,Math.min(45,Math.round(+e.target.value||0)));store.set("settings",settings);render();};
+    $("#exportBtn").onclick=()=>{const data={app:"Park or Pivot",exported:new Date().toISOString(),note:"Created on this device. Share it only if you choose to.",settings,trips:store.get("history",[]).filter(x=>!x.sample),searches:store.get("obs",[])};
+      const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));a.download=`park-or-pivot-trips-${nycHour(Date.now()).ymd}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);toast("Trip log downloaded");};
+    $("#wipeBtn").onclick=()=>{if(!confirm("Delete all Park or Pivot data on this device? Your trips, logged searches, recorded outcomes and settings will be removed. This can't be undone."))return;
+      if(live){clearInterval(liveTimer);releaseWake();}try{Object.keys(localStorage).filter(k=>k.startsWith("pop_")).forEach(k=>localStorage.removeItem(k));}catch(e){}location.reload();};
     $("#forgetBtn").onclick=()=>{store.set("obs",[]);render();toast("Learned times reset");};
   }
 }
 function locate(silent){const msg=$("#locMsg");const say=t=>{if(!silent&&msg){msg.hidden=false;msg.textContent=t;}};say("Finding you…");
   if(!navigator.geolocation){say("Location isn't available on this device. Pick from the list.");return;}
   navigator.geolocation.getCurrentPosition(pos=>{const {latitude:la,longitude:lo}=pos.coords;let best=null,bd=1e9;AREAS.forEach(a=>{const d=Math.hypot((a.lat-la)*111,(a.lng-lo)*85);if(d<bd){bd=d;best=a;}});
-    store.set("locOK",true); me={lat:la,lng:lo};
-    if(bd>40){say("You're outside New York. Pick where you're heading.");return;}
+    store.set("locOK",true);
+    if(bd>40){me=null;say("You're outside New York City. Pick where you're heading.");return;}
+    me={lat:la,lng:lo};
     nearby=best; if(silent){if(view==="where")render();} else pickArea(best.id,{label:"Your location",short:"Your location",lat:la,lng:lo});},
   err=>{if(silent)return;say(err&&err.code===1?"Location is off for this app. Allow it in your browser settings, or pick from the list.":"Couldn't get your location. Pick from the list.");},{timeout:8000,maximumAge:60000});}
 
@@ -1365,6 +1414,8 @@ let liveTimer=null, alerted=false, wake=null;
 async function keepAwake(){try{if("wakeLock" in navigator){wake=await navigator.wakeLock.request("screen");}}catch(e){}}
 function releaseWake(){try{wake&&wake.release();}catch(e){}wake=null;}
 function elapsed(){return live?Math.floor((Date.now()-live.t0)/1000):0;}
+// A search reopened long after its limit isn't resumed silently: the driver confirms it first.
+function staleLive(){return !!live&&!live.ok&&elapsed()>(Math.max(1,live.beMin)+30)*60;}
 function fmtClock(s){return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;}
 function startLive(){const r=result;   // the timer follows the answer on screen, and only when circling makes sense
   if(!r||!r.ctx||r.circle.na||r.conflict||r.beMin<1){toast("Circling doesn't make sense for this trip.");return;}
@@ -1374,7 +1425,7 @@ function startLive(){const r=result;   // the timer follows the answer on screen
   live={t0:Date.now(),area:r.a.id,beMin:lim,fb:fb?fb.id:"none",fbHref:fb?(fb.id==="garage"?gDir(fb.g):dirLink(fb.blocks)):"",fbLabel:fb?(fb.id==="garage"?`Go to the garage · ${fb.g.addr}`:`Park farther out · ${fb.walk} min walk`):"",
     gPrice:fb&&fb.id==="garage"?fb.outlay:0,trip:{...trip},why:pivotWhy(r,lim),by:r.asap?null:trip.by,hid:trip.hid||null};store.set("live",live);alerted=false;keepAwake();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});}catch(e){}go("timer");}
 function endLive(outcome){const h=store.get("history",[]),i=live.hid?h.findIndex(x=>x.id===live.hid):-1;
-  const entry={id:live.hid||undefined,trip:live.trip,bestName:outcome,outcome,t:Date.now()};
+  const old=i>=0?h[i]:{},entry={id:live.hid||undefined,trip:live.trip,bestName:outcome,outcome,rec:old.rec,pred:old.pred,searched:Math.round(elapsed()/60),t:Date.now()};
   // the trip's planned entry becomes its result: still one trip
   if(i>=0)h.splice(i,1);h.unshift(entry);store.set("history",h.slice(0,20));live=null;store.set("live",null);clearInterval(liveTimer);liveTimer=null;releaseWake();go("history");}
 function tickLive(){clearInterval(liveTimer);const f=()=>{if(view!=="timer"||!live){clearInterval(liveTimer);return;}
@@ -1398,6 +1449,9 @@ $("#themeBtn").onclick=()=>{setTheme(isNight()?"light":"dark");toast(isNight()?"
 if(darkMQ&&darkMQ.addEventListener)darkMQ.addEventListener("change",paintThemeBtn);
 paintThemeBtn();
 if(live) view="timer";
+// Connection changes: say so, and retry a trip that failed to load once the connection is back.
+window.addEventListener("offline",()=>toast("You're offline. New answers need a connection."));
+window.addEventListener("online",()=>{let k=null;try{k=ctxKey();}catch(e){}const c=k&&ctxCache[k];if(c&&c.failed){delete ctxCache[k];if(view==="answer")render();}toast("Back online");});
 render();
 if(store.get("locOK",false)&&!live) locate(true);
 </script>

@@ -3,3 +3,4 @@ test.html
 *.png
 sim_findings.json
 !assets/*.png
+validation/logs/
