@@ -150,8 +150,8 @@ async function foot(from,to){
       const r=calc({area,when,dur:2,mins,stakes:mins<=15?2:mins<=30?1:0},mk(gw,price));
       const fb=r.fallback;out.push({area,when,search:r.search,mins,gw,price,best:r.best.id,conflict:r.conflict,beMin:r.beMin,fbId:fb&&fb.id,fbTime:fb&&fb.time,fbWalk:fb&&fb.walk,fbSw:fb&&fb.sw,fbLate:fb&&fb.late,noTime:!!r.circle.noTime,circleLate:r.circle.late});}
     return out;});
-  // Driving from the circled blocks to the backup: at least 2 min plus a third of its walk (the test's own assumption).
-  const drv=c=>2+Math.ceil(c.fbWalk/3);
+  // The backup's time already includes the drive over from the circled blocks and entering/parking; 3 min reserve on top.
+  const drv=c=>3;
   const unsafe=syn.filter(c=>!c.conflict&&c.beMin>=1&&c.fbId&&!c.fbLate&&c.beMin+drv(c)+c.fbTime>c.mins);
   pass(`Timer (controlled, ${syn.length} cases):`+' limit + drive to backup + park + walk never passes the deadline',!unsafe.length,unsafe.slice(0,3).map(c=>JSON.stringify(c)).join(' ')||`${syn.filter(c=>c.beMin>=1).length} cases with a limit, all safe`);
   const gamble=syn.filter(c=>!c.conflict&&c.best==='circle'&&c.fbId&&!c.fbLate&&(c.beMin<1||c.beMin+drv(c)+c.fbTime>c.mins));
@@ -160,7 +160,7 @@ async function foot(from,to){
   const bad=[];let timers=0;
   for(const area of ['midtown','chelsea','uws','wburg','bushwick','parkslope'])for(const mins of [10,15,20,30,45]){
     const a=await answerFor(p,{area,dest:null,dur:2,mins});
-    const r=await p.evaluate(()=>{const r=result,fb=r.fallback;return {best:r.best.id,beMin:r.beMin,fb:fb?{id:fb.id,time:fb.time,sw:2+Math.ceil(fb.walk/3),late:fb.late}:null,timer:!!document.querySelector('#startLive'),limit:(document.querySelector('.callout .limit')||{}).textContent||''};});
+    const r=await p.evaluate(()=>{const r=result,fb=r.fallback;return {best:r.best.id,beMin:r.beMin,fb:fb?{id:fb.id,time:fb.time,sw:3,late:fb.late}:null,timer:!!document.querySelector('#startLive'),limit:(document.querySelector('.callout .limit')||{}).textContent||''};});
     if(r.timer)timers++;
     if(r.timer&&r.fb&&!r.fb.late&&r.beMin+r.fb.sw+r.fb.time>mins)bad.push(`${area} ${mins}min: limit ${r.beMin} + ${r.fb.sw} + ${r.fb.time} > ${mins}`);
     if(r.best==='circle'&&r.fb&&!r.fb.late&&(r.beMin<1||r.beMin+r.fb.sw+r.fb.time>mins))bad.push(`${area} ${mins}min: circling with no time to switch`);}
@@ -198,7 +198,7 @@ async function foot(from,to){
  {const {p,ctx}=await open('2026-12-07T14:00:00',{vot:25,walk:15,mode:'car'});const bad=[],rows=[];
   for(const area of ['midtown','dumbo','bushwick','parkslope','wburg','uws','chelsea','astoria','fidi','harlem']){
     await answerFor(p,{area,dest:null,dur:2,mins:0});
-    const r=await p.evaluate(()=>{const r=result,av=['circle','garage','pivot'].filter(k=>!r[k].na);return {best:r.best.id,conflict:r.conflict,beMin:r.beMin,bestTime:r.best.time,fastest:Math.min(...av.map(k=>r[k].time)),fb:r.fallback?{time:r.fallback.time}:null,cw:r.circle.walk,cna:!!r.circle.na};});
+    const r=await p.evaluate(()=>{const r=result,av=['circle','garage','pivot'].filter(k=>!r[k].na&&!r[k].tooLong);return {best:r.best.id,conflict:r.conflict,beMin:r.beMin,bestTime:r.best.time,fastest:Math.min(...av.map(k=>r[k].time)),fb:r.fallback?{time:r.fallback.time}:null,cw:r.circle.walk,cna:!!r.circle.na};});
     rows.push(`${area}: ${r.conflict||r.best} ${r.beMin} min`);
     if(!r.conflict&&r.bestTime>r.fastest+0.01)bad.push(`${area}: ${r.best} takes ${r.bestTime} min, ${r.fastest} possible`);
     if(r.fb&&!r.cna&&r.beMin>Math.max(0,r.fb.time-r.cw)+0.01)bad.push(`${area}: limit ${r.beMin} > backup ${r.fb.time} - walk ${r.cw}`);

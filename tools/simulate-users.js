@@ -144,7 +144,7 @@ const server=http.createServer((req,res)=>{
     // Circling with no time left to switch to an on-time backup is not a safe option, so it can't be the cheapest one.
     if(!r.conflict&&r.asap){const fastest=Math.min(...avail.filter(([k,o])=>!o.tooLong).map(([k,o])=>o.time));if(r.o[r.best].time>fastest+0.01)note(u,'logic',`"Now" recommends ${r.best} (${r.o[r.best].time} min) but ${fastest} min is possible`);}
     if(!r.conflict&&!r.asap){const onTime=avail.filter(([k,o])=>!(o.late>0)&&!o.noTime&&!o.tooLong);
-      if(r.best==='circle'&&r.o.circle.noTime)note(u,'logic','recommends circling with no time to switch to the backup');const sure=onTime.filter(([k,o])=>r.slack-o.time>2),pool=sure.length?sure:onTime,minCost=Math.min(...pool.map(([k,o])=>o.cost));   // an option with 2 min or less to spare only wins when nothing on time leaves more
+      if(r.best==='circle'&&r.o.circle.noTime)note(u,'logic','recommends circling with no time to switch to the backup');const sure=onTime.filter(([k,o])=>r.slack-o.time>3),pool=sure.length?sure:onTime,minCost=Math.min(...pool.map(([k,o])=>o.cost));   // an option with 3 min (the app's reserve) or less to spare only wins when nothing on time leaves more
       if(r.o[r.best].na)note(u,'logic',`recommends ${r.best}, which isn't available: ${r.o[r.best].na}`);
       if(r.o[r.best].walk>r.W)note(u,'logic',`recommends ${r.best} with a ${r.o[r.best].walk} min walk over the ${r.W} min limit`);
       if(r.o[r.best].late>0)note(u,'logic',`recommends ${r.best}, which is late, while an on-time option exists`);

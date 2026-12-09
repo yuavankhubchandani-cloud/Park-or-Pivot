@@ -11,7 +11,7 @@ const res=[];const ok=(n,c,d)=>{res.push(`${c?"PASS":"FAIL"}  ${n}${d?"\n      "
  const ans=async(p,area,dur,mins)=>{await p.evaluate(([a,d,m])=>{trip.area=a;trip.dest=null;trip.dur=d;trip.mins=m;trip.by=null;trip.hid=null;go("answer");},[area,dur,mins]);
    await p.waitForFunction(()=>!document.querySelector("#loadingCard"),null,{timeout:40000}).catch(()=>{});
    return p.evaluate(()=>{const r=result;const t=s=>{const e=document.querySelector(s);return e?e.textContent.replace(/\s+/g," ").trim():"";};
-     return {best:r.best.id,conflict:r.conflict,beMin:r.beMin,tol:r.tol,search:r.search,circleTL:r.circle.tooLong||null,pivotSearch:r.pivot.search,pivotTL:r.pivot.tooLong||null,head:t(".rec h1"),why:t(".rec .why"),timer:!!document.querySelector("#startLive"),cost:t(".costs .tot b"),cmpTotal:(()=>{const c=[...document.querySelectorAll(".cmp>div")].map(e=>e.innerText.trim());const i=c.indexOf("Modeled total*");const col={circle:0,garage:1,pivot:2}[r.best.id];return i>=0?c[i+1+col]:null;})(),garage:t(".item.gar small:nth-of-type(2)")};});};
+     return {best:r.best.id,conflict:r.conflict,beMin:r.beMin,tol:r.tol,search:r.search,circleTL:r.circle.tooLong||null,pivotSearch:r.pivot.search,pivotTL:r.pivot.tooLong||null,head:t(".rec h1"),why:t(".rec .why"),timer:!!document.querySelector("#startLive"),cost:t(".costs .tot b"),cmpTotal:(()=>{const c=[...document.querySelectorAll(".cmp>div")].map(e=>e.innerText.trim());const i=c.indexOf("Modeled total*");const col={circle:0,garage:1,pivot:2}[r.best.id];return i>=0?c[i+1+col]:null;})(),garage:t(".item.gar .item-main")};});};
  const AREAS=["midtown","parkslope","bushwick","astoria","dumbo","uws","wburg","harlem","fidi","chelsea"];
  for(const tol of [0,5,10]){const {p,ctx,errs}=await open({maxSearch:tol});const bad=[];let n=0,street=0;
    for(const a of AREAS)for(const m of [0,15,30,60]){const r=await ans(p,a,2,m);n++;
@@ -36,5 +36,5 @@ const res=[];const ok=(n,c,d)=>{res.push(`${c?"PASS":"FAIL"}  ${n}${d?"\n      "
     const tot=+r.cost.replace(/[$,]/g,""),sum=parts.reduce((x,y)=>x+y,0);seen.push(`${a}/${m}: ${parts.join("+")}=${tot}, table ${r.cmpTotal}`);
     if(Math.abs(sum-tot)>parts.length*0.5+0.01)bad.push(`${a}/${m}: parts ${sum} vs total ${tot}`);if(r.cmpTotal!==r.cost)bad.push(`${a}/${m}: breakdown ${r.cost} vs table ${r.cmpTotal}`);}
   ok("Cost breakdown adds up and matches the comparison table",!bad.length&&seen.length>0,(bad.length?bad.join("; ")+" | ":"")+seen.join(" | "));
-  const r=await ans(p,"uws",2,30);ok("Garage list names the price source and that hours and spaces aren't known",/Price: /.test(r.garage)&&/Opening hours and spaces: not in our data/.test(r.garage),r.garage);await ctx.close();}
+  const r=await ans(p,"uws",2,30);ok("Garage list names the price source and that hours and spaces aren't known",/Price: /.test(r.garage)&&/Hours not verified/.test(r.garage)&&/Spaces: not confirmed/.test(r.garage),r.garage);await ctx.close();}
  console.log(res.join("\n"));console.log(`${res.filter(x=>x.startsWith("PASS")).length}/${res.length} passed`);await b.close();srv.close();})();

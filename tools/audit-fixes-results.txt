@@ -1,0 +1,103 @@
+PASS  A (Now): Met garage excluded on Wed 3pm (not recommended, not backup, no directions to it)
+PASS  A (Now): the answer says why the Met garage was left out
+PASS  A (Now): backup cutoff fits (limit + backup + 3-min reserve within the time available)
+PASS  A (Now): no page errors
+PASS  A (15 min): Met garage excluded on Wed 3pm (not recommended, not backup, no directions to it)
+PASS  A (15 min): the answer says why the Met garage was left out
+PASS  A (15 min): backup cutoff fits (limit + backup + 3-min reserve within the time available)
+PASS  A (15 min): when the timer runs out it doesn't send the driver to the Met garage
+PASS  A (15 min): no page errors
+PASS  B: Saturday 3pm, the Met garage is not excluded (rules are evaluated for the time), and is marked hours-unverified
+PASS  B: if a garage is the answer or backup, its claim is conditional ('if open' / hours not verified)
+PASS  B: weekday 7:30pm, the Met garage is not excluded either
+PASS  C: the garage time includes the drive to the entrance and 5 min to enter and park
+PASS  C: no unsupported slack: the garage is on time only with 3+ min to spare, otherwise it is shown as tight or late
+PASS  C: the answer states the assumed starting point and the timing parts
+PASS  C: the circling cutoff leaves time for the whole backup plus the reserve
+PASS  D: the garage window starts at the car's estimated entry (now + drive), not the 1-hour deadline
+PASS  D: the displayed garage times start at that entry time
+PASS  D: the window ends at pick-up: entry + enter/park + walk + 2 hr + walk back
+PASS  E: search shows one Barclays Center result, with its street address and type, plus the station as a separate labeled result
+PASS  E: the chosen place is shown with its address before any recommendation
+PASS  E (15 min): recommendation consistent: card, comparison and backup cutoff agree
+PASS  E (30 min): recommendation consistent: card, comparison and backup cutoff agree
+PASS  F: conservative restriction handling intact: every offered block is verified legal end to end for 9 hr; partial/unread curbs excluded
+PASS  G: one 'Found a spot' after 1 min doesn't change the estimate or the recommendation
+PASS  G: the map no longer says 'right now'; it says the colors are estimates, not live
+PASS  H: Boston is rejected as outside NYC
+PASS  H: 'Aviation Road' doesn't jump to an unrelated area (no automatic pick)
+PASS  H: Bushwick 5-min walk limit enforced on every option
+PASS  H: opening directions doesn't record a parking success
+PASS  H: an active search timer survives a page refresh
+PASS  H: a cancelled search is not recorded as parked
+PASS  H: no double-parking, loading-zone or delivery-space recommendations
+PASS  H: no page errors
+
+DETAIL
+A (Now): Met garage excluded on Wed 3pm (not recommended, not backup, no directions to it)
+    {"best":"garage","garage":{"time":10,"walk":2,"drive":3,"addr":"1025 5th Ave","acc":"unverified","unv":true,"late":0,"entry":1796846580000,"exit":1796854320000,"occ":129,"price":26},"fb":{"id":"garage","addr":"1025 5th Ave","time":10,"later":"unverified"},"closed":["1000 5th Ave"],"metDirs":[]} | Recommended Take the garage 1025 5th Ave: price not published; about $26 for your 2 hr 9 min in the garage (area estimate), then a 2-min walk to your door. The street would take about 13 min to find a spot. Parked and at the door 10 min You pay (est.) $26 Walk 2 min Arrival: About 10 min to park and walk in (estimate), only if the garage is open to the public and has space: its hours aren't ver
+A (Now): the answer says why the Met garage was left out
+    Left out, closed to the public when you'd park: 1000 5th Ave (public parking only on weekday evenings and weekends; source: metmuseum.org/plan-your-visit, checked Dec 9, 2026). No directions are given to a garage you can't use.
+A (Now): backup cutoff fits (limit + backup + 3-min reserve within the time available)
+    {"beMin":0,"fb":{"id":"garage","addr":"1025 5th Ave","time":10,"later":"unverified"},"slack":null}
+A (Now): no search timer offered (best=garage, beMin=0)
+A (Now): no page errors
+    
+A (15 min): Met garage excluded on Wed 3pm (not recommended, not backup, no directions to it)
+    {"best":"garage","garage":{"time":10,"walk":2,"drive":3,"addr":"1025 5th Ave","acc":"unverified","unv":true,"late":0,"entry":1796846580000,"exit":1796854320000,"occ":129,"price":26},"fb":{"id":"garage","addr":"1025 5th Ave","time":10,"later":"unverified"},"closed":["1000 5th Ave"],"metDirs":[]} | Recommended Take the garage 1025 5th Ave: price not published; about $26 for your 2 hr 9 min in the garage (area estimate), then a 2-min walk to your door. The street would take about 13 min to find a spot and make you late. Parked and at the door 10 min You pay (est.) $26 Walk 2 min Arrival: About 5 min to spare, only if the garage is open to the public and has space: its hours aren't verified
+A (15 min): the answer says why the Met garage was left out
+    Left out, closed to the public when you'd park: 1000 5th Ave (public parking only on weekday evenings and weekends; source: metmuseum.org/plan-your-visit, checked Dec 9, 2026). No directions are given to a garage you can't use.
+A (15 min): backup cutoff fits (limit + backup + 3-min reserve within the time available)
+    {"beMin":2,"fb":{"id":"garage","addr":"1025 5th Ave","time":10,"later":"unverified"},"slack":15}
+A (15 min): when the timer runs out it doesn't send the driver to the Met garage
+    Time's up. Head to the garage. | Go to the garage · 1025 5th Ave https://www.google.com/maps/dir/?api=1&destination=40.77995,-73.96156&travelmode=driving
+A (15 min): no page errors
+    
+B: Saturday 3pm, the Met garage is not excluded (rules are evaluated for the time), and is marked hours-unverified
+    {"g":{"addr":"1000 5th Ave","walk":1,"acc":"unverified"},"closed":[],"best":"garage","garage":{"time":9,"walk":1,"drive":3,"addr":"1000 5th Ave","acc":"unverified","unv":true,"late":0,"entry":1797105780000,"exit":1797113400000,"occ":127,"price":26}}
+B: if a garage is the answer or backup, its claim is conditional ('if open' / hours not verified)
+    Recommended Take the garage 1000 5th Ave: price not published; about $26 for your 2 hr 7 min in the garage (area estimate), then a 1-min walk to your door. The street would take about 12 min to find a spot. Circling would cost less (free) but leaves only about 0 min to spare, too tight to rely on. Parked and at the door 9 min You pay (est.) $26 Walk 1 min Arrival: About 6 min to spare, only if the garage is open to the public and has space: its hours aren't verified. How we timed it, from 10
+B: weekday 7:30pm, the Met garage is not excluded either
+    {"g":{"addr":"1000 5th Ave","walk":1,"acc":"unverified"},"closed":[]}
+C: the garage time includes the drive to the entrance and 5 min to enter and park
+    {"time":14,"walk":5,"drive":4,"addr":"225 Central Park W","acc":"unverified","unv":true,"late":0,"entry":1796846640000,"exit":1796861940000,"occ":255,"price":24}
+C: no unsupported slack: the garage is on time only with 3+ min to spare, otherwise it is shown as tight or late
+    {"G":{"time":14,"walk":5,"drive":4,"addr":"225 Central Park W","acc":"unverified","unv":true,"late":0,"entry":1796846640000,"exit":1796861940000,"occ":255,"price":24},"slack":15,"cmp":"Street Garage Best Farther out Parked and at the door 21 min 14 min 25 min You pay (est.) $0 $24 $0 Walk 9 min 5 min 12 min Arrival Expected late Tight (1 min to spare) Expected late Modeled total* $75 $32 $80"}
+C: the answer states the assumed starting point and the timing parts
+    How we timed it, from 200 Central Park West (we assume you start at your destination's block; your location isn't used): about 4 min to drive to the garage entrance + 5 min to enter and park + 5-min walk to your door = about 14 min. You have 15 min, so about 1 min to spare. Drive and parking times are assumptions (about 12 km/h plus 2 min, and 5 min in the garage), not live traffic. We keep 3 min in reserve before calling anything on time.
+C: the circling cutoff leaves time for the whole backup plus the reserve
+    {"beMin":0,"fb":{"id":"garage","addr":"225 Central Park W","time":14,"later":"unverified"},"slack":15,"best":"garage"}
+C: result {"best":"garage","conflict":null,"garage":{"time":14,"walk":5,"drive":4,"addr":"225 Central Park W","acc":"unverified","unv":true,"late":0,"entry":1796846640000,"exit":1796861940000,"occ":255,"price":24},"fb":{"id":"garage","addr":"225 Central Park W","time":14,"later":"unverified"},"beMin":0}
+    How we timed it, from 200 Central Park West (we assume you start at your destination's block; your location isn't used): about 4 min to drive to the garage entrance + 5 min to enter and park + 5-min walk to your door = about 14 min. You have 15 min, so about 1 min to spare. Drive and parking times are assumptions (about 12 km/h plus 2 min, and 5 min in the garage), not live traffic. We keep 3 min in reserve before calling anything on time.
+D: the garage window starts at the car's estimated entry (now + drive), not the 1-hour deadline
+    {"G":{"time":13,"walk":4,"drive":4,"addr":"35 West 33 Street","acc":"unverified","unv":true,"late":0,"entry":1796846820000,"exit":1796854800000,"occ":133,"price":34},"start":1796846580000,"now":1796846580000}
+D: the displayed garage times start at that entry time
+    3:07pm | in the garage about 3:07pm to 5:20pm if you go now
+D: the window ends at pick-up: entry + enter/park + walk + 2 hr + walk back
+    {"time":13,"walk":4,"drive":4,"addr":"35 West 33 Street","acc":"unverified","unv":true,"late":0,"entry":1796846820000,"exit":1796854800000,"occ":133,"price":34}
+D: 
+E: search shows one Barclays Center result, with its street address and type, plus the station as a separate labeled result
+    Barclays Center · Arena / stadium · 620 Atlantic Avenue, Brooklyn, 11217 || Atlantic Avenue–Barclays Center · Station · 139 Flatbush Avenue, Brooklyn, 11227
+E: the chosen place is shown with its address before any recommendation
+    Change destination Barclays Center Moderate Barclays Center, 620 Atlantic Avenue, Brooklyn, 11217 Near Park Slope. About 10 min to find street parking at this time of day (typical estimate, not live
+E (15 min): recommendation consistent: card, comparison and backup cutoff agree
+    {"best":"garage","conflict":null,"slack":15,"beMin":2,"fb":{"id":"garage","addr":"470 Dean St","time":10,"later":"unverified"},"garage":{"time":10,"walk":2,"drive":3,"addr":"470 Dean St","acc":"unverified","unv":true,"late":0,"entry":1796846580000,"exit":1796854320000,"occ":129,"price":21}}
+E (30 min): recommendation consistent: card, comparison and backup cutoff agree
+    {"best":"circle","conflict":null,"slack":30,"beMin":6,"fb":{"id":"pivot","time":21},"garage":{"time":10,"walk":2,"drive":3,"addr":"470 Dean St","acc":"unverified","unv":true,"late":0,"entry":1796846580000,"exit":1796854320000,"occ":129,"price":21}}
+F: conservative restriction handling intact: every offered block is verified legal end to end for 9 hr; partial/unread curbs excluded
+    {"offered":3,"allOk":true,"rejected":{"asp":0,"ban":33,"max":4},"partOut":70,"unread":2}
+F: {"offered":3,"allOk":true,"rejected":{"asp":0,"ban":33,"max":4},"partOut":70,"unread":2} best=pivot
+G: one 'Found a spot' after 1 min doesn't change the estimate or the recommendation
+    {"s":{"search":12,"base":12},"b1":"garage","b2":"garage"}
+G: the map no longer says 'right now'; it says the colors are estimates, not live
+    Map Pick a neighborhood. Street colors are our estimate of how hard parking usually is at this time of day, from sign rules and typical search times. They are not live: we can't see open spaces. Astoria / LIC Bushwick Chelsea Chinatown / LES Downtown Brooklyn / DUMBO East Village Financial Distric
+H: 'Aviation Road' doesn't jump to an unrelated area (no automatic pick)
+    view=where; Aviation Road · Unclassified · Brooklyn, 11697 || 6 Aviation Rd · Landmark · Brooklyn 11234 || 50 Aviation Rd · Landmark · Brooklyn 11234 || 10 Aviation Rd · Landmark · Brooklyn 11234 || 7 Aviation Rd · Landmark · Brooklyn 11234 || 9 Aviation Rd · Landmark · Brooklyn 11234 || 8 Aviation Rd · Landmark · Brooklyn 11234
+H: Bushwick 5-min walk limit enforced on every option
+    {"g":{"na":"The nearest garage we know is a 12-min walk, over your 5-min limit"},"p":{"na":"No verified legal block farther out is within your 5-min walk"},"c":{"time":12,"walk":5}}
+H: opening directions doesn't record a parking success
+    {"before":"Planned: Take the garage","after":"Planned: Take the garage"}
+H: a cancelled search is not recorded as parked
+    {"bestName":"Planned: Take the garage","outcome":"Cancelled the search after 0:00"}
+H: no page errors
+    

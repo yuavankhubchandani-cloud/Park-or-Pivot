@@ -56,7 +56,7 @@ const res=[];const ok=(n,c,d)=>res.push(`${c?"PASS":"FAIL"}  ${n}${d?"\n      "+
   ok("Cancelling the timer records a cancelled search, not a parked trip",!can||/^Cancelled the search/.test(h.first.outcome||""),JSON.stringify(h.first&&h.first.outcome));
   ok("Trips labels savings as modeled and explains the calculation",/Modeled time saved/.test(h.text)&&/modeled, not measured/.test(h.text),h.text.slice(0,200));
   await p.evaluate(()=>{store.set("obs",[{area:"bushwick",when:trip.when,min:40}]);go("answer");});await ready(p);const after=await p.evaluate(()=>result.search);
-  ok("One logged 40-min search moves the estimate by about a sixth of the gap, not half",after===Math.round((5*base+40)/6),`base ${base} → ${after}`);
+  ok("One logged 40-min search does not move the neighborhood estimate (3 needed before any change)",after===base,`base ${base} → ${after}`);
   await ctx.close();}
  // 8. Layout: desktop two columns, phones one column, no overflow
  for(const vp of [{width:1280,height:800},{width:320,height:640},{width:390,height:844}]){const {p,ctx}=await open({vp});
