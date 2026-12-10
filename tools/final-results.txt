@@ -1,0 +1,94 @@
+PASS  Met: 1000 5th Ave garage excluded on a weekday afternoon (not answer, not backup, no directions)
+PASS  Met: an unverified garage is never stated without a condition (card + comparison)
+PASS  Met timer: backup button and note are conditional before time runs out
+PASS  Met timer: at expiry it says stop searching and confirm garage access, never a bare 'Head to the garage'
+PASS  Met: no page errors
+PASS  CPW: headline time equals the timed total (drive + park + walk)
+PASS  CPW: arrival shows the raw estimate and the reserve-adjusted latest time, with the deadline
+PASS  CPW: with 3 min or less to spare it is not called on time: tight badge, 'not a dependable on-time arrival', comparison says Tight
+PASS  CPW: circling cutoff leaves room for backup + 3-min reserve
+PASS  CPW: 'Stop searching' stat agrees with the plan's limit
+PASS  ESB: garage window starts at estimated vehicle entry (now + drive), shown on the page
+PASS  ESB: window length = park + walk + 2 hr + walk back
+PASS  Barclays: one arena result with its street address; station labeled separately
+PASS  Barclays: card answers what / why / cost / time / when to stop in the first screen
+PASS  Barclays: comparison lists near-door street, farther-out street and garage
+PASS  Barclays: cutoff consistent
+PASS  Bushwick: 5-min walk limit enforced on every option and listed garage
+PASS  FiDi: every offered block verified legal for the whole 9 hr; partial/unreadable curbs excluded
+PASS  Bushwick/FiDi: no page errors
+PASS  E2E phone: answer renders with no horizontal overflow
+PASS  E2E phone: directions links present
+PASS  E2E phone: comparison table shown
+PASS  E2E phone: timer survives refresh and keeps counting from its start
+PASS  E2E phone: 'Found a spot' is the explicit parked confirmation and is logged
+PASS  E2E phone: no page errors
+PASS  E2E desktop: answer renders with no horizontal overflow
+PASS  E2E desktop: directions links present
+PASS  E2E desktop: comparison table shown
+PASS  E2E desktop: timer survives refresh and keeps counting from its start
+PASS  E2E desktop: 'Found a spot' is the explicit parked confirmation and is logged
+PASS  E2E desktop: no page errors
+
+DETAIL
+Met: 1000 5th Ave garage excluded on a weekday afternoon (not answer, not backup, no directions)
+    {"best":"garage","g":"1025 5th Ave","fb":{"id":"garage","addr":"1025 5th Ave","time":10,"later":"unverified"},"closed":["1000 5th Ave"]}
+Met: an unverified garage is never stated without a condition (card + comparison)
+    Recommended, if open Take the garage 1025 5th Ave: price not published; about $26 for your 2 hr 9 min in the garage (area estimate), then a 2-min walk to your door. The street would take about 13 min to find a spot and make you late. Parked and at the door 10 min You pay (est.) $26 Walk 2 min Stop searching No search Arrival: Est. at the door about 3:10pm; allowing 3 min for the estimates being off, as late as 3:13pm. Deadline 3:15pm. About 5 min to spare, only if the garage is open to the public and has space: its hours aren't verified. How we timed it, from 1000 Fifth Avenue (we assume you s || Street, near door Street, farther out Garage Best Parked and at the door 16 min 19 min 10 min You pay (est.) $0 $0 $26 Walk 3 min 7 min 2 min Arrival Expected late Expected late On time if open (5 min to spare) Modeled total* $68 $73 $31
+Met timer: backup button and note are conditional before time runs out
+    Upper East Side Searching for a spot Searching 0:00 limit 2 min Keep looking. 2 min left. Be there by 3:15pm. After 2 min there's just enough time to drive to the garage (about 3 min), park and walk in on time, with 3 min kept in reserve because these times are estimates. Found a spot Garage, after you confirm access · 1025 5th Ave Backup garage hours aren't verified: confirm it's open to the public before you switch. Cancel timer Tap Found a spot only once you've parked: that search time is sav
+Met timer: at expiry it says stop searching and confirm garage access, never a bare 'Head to the garage'
+    Time's up. Stop searching. Confirm the garage at 1025 5th Ave is open to the public and has space before you switch to it: its hours aren't verified. | Garage, after you confirm access · 1025 5th Ave https://www.google.com/maps/dir/?api=1&destination=40.77995,-73.96156&travelmode=driving
+Met: no page errors
+    
+CPW: headline time equals the timed total (drive + park + walk)
+    {"stat":14,"B":{"time":14,"walk":5,"drive":4,"addr":"225 Central Park W","acc":"unverified","unv":true,"late":0,"entry":1796846640000,"exit":1796861940000,"occ":255,"price":24}}
+CPW: arrival shows the raw estimate and the reserve-adjusted latest time, with the deadline
+    Arrival: Est. at the door about 3:14pm; allowing 3 min for the estimates being off, as late as 3:17pm. Deadline 3:15pm, so this is not a dependable on-time arrival. Tight: about 1 min to spare (estimate; only if the garage is open to the public and has space: its hours aren't verified).
+CPW: with 3 min or less to spare it is not called on time: tight badge, 'not a dependable on-time arrival', comparison says Tight
+    {"spare":1,"arr":"Arrival: Est. at the door about 3:14pm; allowing 3 min for the estimates being off, as late as 3:17pm. Deadline 3:15pm, so this is not a dependable on-time arrival. Tight: about 1 min to spare (estimate; only if the garage is open to the public and has space: its hours aren't verified).","cmp":"Street, near door Street, farther out Garage Best Parked and at the door 21 min 25 min 14 min You pay (est.) $0 $0 $24 Walk 9 min 12 min 5 min Arrival Expected late Expected late Tight (1 min to spare) Modeled total* $75 $80 $32"}
+CPW: circling cutoff leaves room for backup + 3-min reserve
+    {"beMin":0,"fb":{"id":"garage","addr":"225 Central Park W","time":14,"later":"unverified"},"slack":15}
+CPW: 'Stop searching' stat agrees with the plan's limit
+    No search beMin=0
+CPW: {"best":"garage","slack":15,"B":{"time":14,"walk":5,"drive":4,"addr":"225 Central Park W","acc":"unverified","unv":true,"late":0,"entry":1796846640000,"exit":1796861940000,"occ":255,"price":24},"beMin":0}
+    Arrival: Est. at the door about 3:14pm; allowing 3 min for the estimates being off, as late as 3:17pm. Deadline 3:15pm, so this is not a dependable on-time arrival. Tight: about 1 min to spare (estimate; only if the garage is open to the public and has space: its hours aren't verified).
+ESB: garage window starts at estimated vehicle entry (now + drive), shown on the page
+    3:07pm | in the garage about 3:07pm to 5:20pm if you go now
+ESB: window length = park + walk + 2 hr + walk back
+    {"time":13,"walk":4,"drive":4,"addr":"35 West 33 Street","acc":"unverified","unv":true,"late":0,"entry":1796846820000,"exit":1796854800000,"occ":133,"price":34}
+Barclays: one arena result with its street address; station labeled separately
+    Barclays Center · Arena / stadium · 620 Atlantic Avenue, Brooklyn, 11217 || Atlantic Avenue–Barclays Center · Station · 139 Flatbush Avenue, Brooklyn, 11227
+Barclays: card answers what / why / cost / time / when to stop in the first screen
+    Recommended Keep circling Spots on the blocks below usually take about 10 min to find (an estimate: we can't see open spaces), then a 7-min walk. Counting your time, that beats parking farther out. Parked and at the door 17 min You pay (est.) $0 also free if you park farther out Walk 7 min Stop searching after 6 min about 3:06pm Arrival: Est. at the door about 3:17pm with a typical search; allowing 3 min for the estimates being off, as late as 3:20pm. Deadline 3:30pm. On time if you find a spot within 6 min, or switch then as planned. Not guaranteed: we can't see open spaces. 
+Barclays: comparison lists near-door street, farther-out street and garage
+    Street, near door Best Street, farther out Garage Parked and at the door 17 min 21 min 10 min You pay (est.) $0 $0 $21 Walk 7 min 10 min 2 min Arrival On time if you switch at 6 min Est. on time (9 min to spare) On time if open (20 min to spare) Modeled total* $10 $13 $26
+Barclays: cutoff consistent
+    {"beMin":6,"fb":{"id":"pivot","time":21},"slack":30}
+Bushwick: 5-min walk limit enforced on every option and listed garage
+    {"g":{"na":"The nearest garage we know is a 12-min walk, over your 5-min limit"},"p":{"na":"No verified legal block farther out is within your 5-min walk"},"c":{"time":12,"walk":5}}
+FiDi: every offered block verified legal for the whole 9 hr; partial/unreadable curbs excluded
+    {"offered":3,"allOk":true,"rejected":{"asp":0,"ban":33,"max":4},"partOut":70,"unread":2}
+FiDi: {"offered":3,"allOk":true,"rejected":{"asp":0,"ban":33,"max":4},"partOut":70,"unread":2} best=pivot
+Bushwick/FiDi: no page errors
+    
+E2E phone: answer renders with no horizontal overflow
+    overflow px 0
+E2E phone: directions links present
+    15
+E2E phone: timer survives refresh and keeps counting from its start
+    0:59
+E2E phone: 'Found a spot' is the explicit parked confirmation and is logged
+    "Found a spot after 0:59"
+E2E phone: no page errors
+    
+E2E desktop: answer renders with no horizontal overflow
+    overflow px 0
+E2E desktop: directions links present
+    15
+E2E desktop: timer survives refresh and keeps counting from its start
+    0:59
+E2E desktop: 'Found a spot' is the explicit parked confirmation and is logged
+    "Found a spot after 0:59"
+E2E desktop: no page errors
+    

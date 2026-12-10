@@ -35,8 +35,8 @@ const server=http.createServer((req,res)=>{
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const URL=`http://localhost:${server.address().port}/index.html`;
- const b=await chromium.launch();
- for(let u=1;u<=USERS;u++){ process.stderr.write(u%10===0?u+' ':'');
+ let b=await chromium.launch();
+ for(let u=1;u<=USERS;u++){ if(!b.isConnected()){b=await chromium.launch();} process.stderr.write(u%10===0?u+' ':'');
   const ph=rnd(phones);
   // Location: allowed in New York, allowed but far away, or blocked.
   const locKind=rnd(['nyc','nyc','away','blocked']);

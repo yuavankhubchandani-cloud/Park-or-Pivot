@@ -408,7 +408,7 @@ h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
 .addr-title{font-weight:500}.addr-title b{font-weight:700}
 .key{margin-top:-6px}
 .heat-legend i.u{background:var(--surface);box-shadow:0 0 0 1.5px var(--heat-x)}
-.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.rec-head>div{min-width:0}.rec h1{overflow-wrap:break-word}@media (max-width:360px){.rec h1{font-size:25px}}.alert{display:flex;gap:6px;align-items:flex-start;margin:8px 0 0;font-size:13.5px;line-height:1.4;color:var(--text2)}.alert .i{flex:none;margin-top:1px;color:var(--warn)}.alert.ok .i{color:var(--good)}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stats.s4{grid-template-columns:repeat(4,minmax(0,1fr))}@media (max-width:480px){.stats.s4{grid-template-columns:repeat(2,minmax(0,1fr))}}.rec-head>div{min-width:0}.rec h1{overflow-wrap:break-word}@media (max-width:360px){.rec h1{font-size:25px}}.alert{display:flex;gap:6px;align-items:flex-start;margin:8px 0 0;font-size:13.5px;line-height:1.4;color:var(--text2)}.alert .i{flex:none;margin-top:1px;color:var(--warn)}.alert.ok .i{color:var(--good)}
 .nextr{display:block;color:var(--warn);font-size:12.5px;margin-top:2px}
 .heat-legend i.m{background:var(--accent);border-radius:50%;border:2px solid #fff}
 .col-main,.col-side{display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -420,7 +420,7 @@ h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
 </head>
 <body>
 <header class="bar"><div>
-  <div class="brand"><span class="logo-mark" role="img" aria-label="Park or Pivot logo"></span><div><b class="wordmark">Park or Pivot</b><small>New York City</small></div></div>
+  <div class="brand"><span class="logo-mark" role="img" aria-label="Park or Pivot logo"></span><div><b class="wordmark">Park or Pivot</b><small>New York City · Prototype</small></div></div>
   <div style="display:flex;gap:4px"><button class="iconbtn" id="themeBtn" aria-label="Switch to night mode"><span class="i"></span></button>
   <button class="iconbtn" id="settingsBtn" aria-label="Settings"><span class="i"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span></button></div>
 </div></header>
@@ -879,6 +879,11 @@ function arrival(r,o){
   if(spare<=BUFFER)return {short:`Tight (${Math.max(0,spare)} min to spare)`,long:`Tight: about ${Math.max(0,spare)} min to spare (estimate; ${tag}).`};
   if(unv)return {short:`On time if open (${spare} min to spare)`,long:`About ${spare} min to spare, ${tag}.`};
   return {short:`Est. on time (${spare} min to spare)`,long:`Estimated on time, about ${spare} min to spare (${tag}).`};}
+// Estimated arrival at the door as a clock time, and the latest it could be once the uncertainty reserve is allowed for.
+function arrClock(r,o){if(o.na||o.late>0||r.start==null)return "";const t=r.start+o.time*60000,typ=o.id==="circle"?" with a typical search":"";
+  if(r.asap)return `Est. at the door about ${clockText(t)}${typ}. `;
+  const hi=t+BUFFER*60000;
+  return `Est. at the door about ${clockText(t)}${typ}; allowing ${BUFFER} min for the estimates being off, as late as ${clockText(hi)}. Deadline ${clockText(trip.by)}${hi>trip.by?", so this is not a dependable on-time arrival":""}. `;}
 // How an option's time is made up, with the assumed starting point said out loud.
 function timingTxt(r,o){if(o.na)return "";
   const from=leadLeft(trip)>=1?`from when you reach ${esc(placeOf().short)}`:`from ${esc(placeOf().short)} (we assume you start at your destination's block; your location isn't used)`;
@@ -987,7 +992,7 @@ function answer(){
     if(late)text=`No option gets you there by ${deadline}. The quickest is ${best===garage?`the garage at ${garageLabel(garage.g)}`:best===circle?"circling the blocks below":"parking farther out"}: about ${Math.round(best.time)} min to park and walk in, so about <b>${Math.round(best.late)} min late</b>.`;
     const m=Math.round(r.beMin);
     if(!late&&!circle.na){
-      if(best===circle){const odds=chanceBand(pFound(m,Math.max(1,r.search))),bk=fb?(fb.id==="garage"?`the garage is about <b>${money(fb.outlay)}</b> (${garageLabel(fb.g)}, ${fb.walk}-min walk${fb.unverified?", hours not verified":""})`:(fb.outlay<0.5?`park farther out: <b>free</b> (no meter during your stay), ${fb.walk}-min walk`:`park farther out: about <b>${money(fb.outlay)}</b> at the meter, ${fb.walk}-min walk`)):"";
+      if(best===circle){const odds=chanceBand(pFound(m,Math.max(1,r.search))),fbUnv=fb&&fb.id==="garage"&&(fb.accLater?fb.accLater.state!=="open":fb.unverified),bk=fb?(fb.id==="garage"?(fbUnv?`stop searching. Confirm the garage at ${garageLabel(fb.g)} is open to the public before you switch to it (about <b>${money(fb.outlay)}</b>, ${fb.walk}-min walk; its hours aren't verified)`:`the garage is about <b>${money(fb.outlay)}</b> (${garageLabel(fb.g)}, ${fb.walk}-min walk)`):(fb.outlay<0.5?`park farther out: <b>free</b> (no meter during your stay), ${fb.walk}-min walk`:`park farther out: about <b>${money(fb.outlay)}</b> at the meter, ${fb.walk}-min walk`)):"";
         limit=m<1?"":`Try the street for <b>${m} min</b>. If you don't find a spot, ${fb&&!fb.late?bk+".":fb?bk+", but you'd be late by then.":"stop: there's no backup within your walk."} Modeled chance of a spot in that time: ${odds}. That's a model, not a measurement.`;}
       else if(best===pivot)limit=m>=1?`Trying near the door first? Give it <b>${m} min</b>, then park farther out.`:`Don't try the door: park farther out.`;
       else if(best===garage&&m>=1&&r.beMin<r.search&&!(fb&&fb.accLater&&fb.accLater.state==="closed"))limit=`Trying the street anyway? Stop after <b>${m} min</b>.`;}
@@ -999,10 +1004,10 @@ function answer(){
     else if(best===circle)primary=`<a class="btn primary" href="${dirLink(circle.blocks)}" target="_blank" rel="noopener">${ic("nav")}Drive the loop</a>`;
     if(ahead&&!late)primary+=`<button class="btn secondary" id="arrivedBtn">${ic("clock")}I've arrived: check again</button><p class="fine">When you reach the area, stop somewhere safe and tap this. The plan is recalculated for the time you actually have, and the search timer becomes available.</p>`;
     card=`<div class="card rec sheet">
-      <div class="rec-head"><span class="rec-icon">${ic(OPT_ICON[best.id],"lg")}</span><div>${late?`<span class="badge bad">${ic("warn","sm")}Running late</span>`:tight?`<span class="badge warn">${ic("warn","sm")}Best chance, no margin</span>`:`<span class="badge good">${ic("check","sm")}Recommended</span>`}<h1 style="margin-top:6px">${HEAD[best.id]}</h1></div></div>
+      <div class="rec-head"><span class="rec-icon">${ic(OPT_ICON[best.id],"lg")}</span><div>${late?`<span class="badge bad">${ic("warn","sm")}Running late</span>`:tight?`<span class="badge warn">${ic("warn","sm")}Best chance, no margin</span>`:`<span class="badge good">${ic("check","sm")}Recommended${best===garage&&garage.unverified?", if open":""}</span>`}<h1 style="margin-top:6px">${HEAD[best.id]}</h1></div></div>
       <p class="why">${text}</p>
-      <div class="stats"><div class="stat"><small>Parked and at the door</small><b>${Math.round(best.time)} min</b></div><div class="stat"><small>You pay (est.)</small><b>${money(best.outlay)}</b>${best===circle&&fb&&r.beMin>=1?`<span class="fine">${fb.id==="garage"?`or ${money(fb.outlay)} if you switch to the garage`:fb.outlay<0.5?"also free if you park farther out":`or ${money(fb.outlay)} if you park farther out`}</span>`:""}</div><div class="stat"><small>Walk</small><b>${best.walk} min</b></div></div>
-      ${late?"":`<p class="arrive"><b>Arrival:</b> ${arrival(r,best).long}</p>`}
+      <div class="stats s4"><div class="stat"><small>Parked and at the door</small><b>${Math.round(best.time)} min</b></div><div class="stat"><small>You pay (est.)</small><b>${money(best.outlay)}</b>${best===circle&&fb&&r.beMin>=1?`<span class="fine">${fb.id==="garage"?`or ${money(fb.outlay)} if you switch to the garage`:fb.outlay<0.5?"also free if you park farther out":`or ${money(fb.outlay)} if you park farther out`}</span>`:""}</div><div class="stat"><small>Walk</small><b>${best.walk} min</b></div><div class="stat"><small>Stop searching</small><b>${late?"–":best===garage?"No search":m>=1&&!circle.na?`after ${m} min`:"No search"}</b>${!late&&best!==garage&&m>=1&&!circle.na&&r.start!=null?`<span class="fine">about ${clockText(r.start+m*60000)}</span>`:""}</div></div>
+      ${late?"":`<p class="arrive"><b>Arrival:</b> ${arrClock(r,best)}${arrival(r,best).long}</p>`}
       ${timingTxt(r,best)}
       ${best===garage?`<p class="fine">${gStayTxt(garage.acc).replace(/^in/,"In")}. ${accTxt(garage.acc)}.</p>`:""}
       ${best===circle&&fb&&fb.id==="garage"&&r.beMin>=1?`<p class="fine">Backup garage if you switch at ${Math.round(r.beMin)} min: ${garageLabel(fb.g)}, ${gStayTxt(fb.accLater)}. ${accTxt(fb.accLater)}.</p>`:""}
@@ -1084,14 +1089,14 @@ function pivotPlanHTML(r){
 
 // ---------- Comparison ----------
 function compareHTML(r,best){
-  const opts=[r.circle,r.garage,r.pivot],names={circle:"Street",garage:"Garage",pivot:"Farther out"},ok=o=>!o.na;
+  const opts=[r.circle,r.pivot,r.garage],names={circle:"Street, near door",garage:"Garage",pivot:"Street, farther out"},ok=o=>!o.na;
   const rows=[["Parked and at the door",o=>Math.round(o.time),v=>v+" min"],["You pay (est.)",o=>Math.round(o.outlay),v=>money(v)],["Walk",o=>o.walk,v=>v+" min"],
     ["Arrival",o=>o.id,id=>arrival(r,r[id]).short],["Modeled total*",o=>Math.round(o.cost),v=>money(v)]];
   let html=`<div class="k"></div>`+opts.map(o=>`<div class="h ${o===best?"b opt best":"opt"} ${ok(o)?"":"off"}">${ic(OPT_ICON[o.id])}${names[o.id]}${o===best?`<span class="tag">${r.conflict?"Fastest":"Best"}</span>`:""}</div>`).join("");
   rows.forEach(([k,f,fmt],ri)=>{const vals=opts.map(f),okv=vals.filter((v,i)=>ok(opts[i])),lo=Math.min(...okv);const last=ri===rows.length-1;
     html+=`<div class="k ${last?"last":""}">${k}</div>`+opts.map((o,i)=>!ok(o)?`<div class="off ${last?"last":""}">${ri===0?"Not available":"–"}</div>`:`<div class="${o===best?"b ":""}${okv.length>1&&vals[i]===lo&&okv.filter(v=>v===lo).length<okv.length?"win ":""}${last?"last ":""}">${fmt(vals[i])}</div>`).join("");});
   const na=opts.filter(o=>!ok(o));
-  return `<div class="cmp" role="table" aria-label="Compare options">${html}</div>
+  return `<p class="fine cmp-lead">Circle near your door, park where spots open faster and walk, or pay for a garage.</p><div class="cmp" role="table" aria-label="Compare options">${html}</div>
     ${na.length?`<p class="fine">${na.map(o=>`<b>${names[o.id]}:</b> ${esc(o.na)}.`).join(" ")}</p>`:""}
     ${opts.filter(o=>ok(o)&&o.tooLong).map(o=>`<p class="fine"><b>${names[o.id]}:</b> not recommended. ${esc(o.tooLong)}.</p>`).join("")}
     <p class="fine">*Total = what you pay + your time at ${money(r.vot)}/hr (including the walk back) + a penalty for being late. It is a modeled cost for comparing options, not a cash amount. Arrival times are estimates; street parking is never guaranteed. Green marks the best in each row. Only options within your ${r.W}-min walk count.</p>`;}
@@ -1197,6 +1202,7 @@ function timer(){
       ${live.why?`<p class="pv-why">${esc(live.why)}</p>`:""}
       <button class="btn primary" id="foundBtn">${ic("check")}Found a spot</button>
       ${live.fb==="none"?`<button class="btn danger" id="pivotBtn">Stop searching</button>`:`<a class="btn danger" id="pivotBtn" href="${live.fbHref||mapsSearch(a)}" target="_blank" rel="noopener">${walk?ic("walk"):ic("garage")}${esc(live.fbLabel||(walk?"Park farther out":"Go to a garage"))}</a>`}
+      ${live.fb==="garage"&&!/^Go to the garage/.test(live.fbLabel||"")?`<p class="fine">Backup garage hours aren't verified: confirm it's open to the public before you switch.</p>`:""}
       <button class="btn text" id="cancelLive">Cancel timer</button>
     </div>
     <p class="fine">Tap Found a spot only once you've parked: that search time is saved, so estimates for ${a.name} get better.</p>
@@ -1517,24 +1523,25 @@ function startLive(){const r=result;   // the timer follows the answer on screen
   // Minutes spent since the answer was worked out come off the limit: the deadline hasn't moved.
   const fb=r.fallback,lim=Math.floor(r.stopBy?Math.min(r.beMin,(r.stopBy-Date.now())/60000):r.beMin);
   if(lim<1){toast(`No time left to circle: ${fb?(fb.id==="garage"?"head to the garage":"park farther out"):"you'd be late"}.`);return;}
-  live={t0:Date.now(),area:r.a.id,beMin:lim,fb:fb?fb.id:"none",fbHref:fb?(fb.id==="garage"?gDir(fb.g):dirLink(fb.blocks)):"",fbLabel:fb?(fb.id==="garage"?`Go to the garage · ${fb.g.addr}`:`Park farther out · ${fb.walk} min walk`):"",
-    gPrice:fb&&fb.id==="garage"?fb.outlay:0,g:fb&&fb.id==="garage"?{lat:fb.g.lat,lng:fb.g.lng,addr:fb.g.addr,drive:fb.drive,occ:fb.g.occ}:null,trip:{...trip},why:pivotWhy(r,lim),by:r.asap?null:trip.by,hid:trip.hid||null};store.set("live",live);alerted=false;keepAwake();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});}catch(e){}go("timer");}
+  live={t0:Date.now(),area:r.a.id,beMin:lim,fb:fb?fb.id:"none",fbHref:fb?(fb.id==="garage"?gDir(fb.g):dirLink(fb.blocks)):"",fbLabel:fb?(fb.id==="garage"?`${fb.accLater&&fb.accLater.state==="open"?"Go to the garage":"Garage, after you confirm access"} · ${fb.g.addr}`:`Park farther out · ${fb.walk} min walk`):"",
+    gPrice:fb&&fb.id==="garage"?fb.outlay:0,g:fb&&fb.id==="garage"?{lat:fb.g.lat,lng:fb.g.lng,addr:fb.g.addr,drive:fb.drive,occ:fb.g.occ,n:fb.g.n}:null,trip:{...trip},why:pivotWhy(r,lim),by:r.asap?null:trip.by,hid:trip.hid||null};store.set("live",live);alerted=false;keepAwake();try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});}catch(e){}go("timer");}
 function endLive(outcome){const h=store.get("history",[]),i=live.hid?h.findIndex(x=>x.id===live.hid):-1;
   const old=i>=0?h[i]:{},entry={id:live.hid||undefined,trip:live.trip,bestName:outcome,outcome,rec:old.rec,pred:old.pred,searched:Math.round(elapsed()/60),t:Date.now()};
   // the trip's planned entry becomes its result: still one trip
   if(i>=0)h.splice(i,1);h.unshift(entry);store.set("history",h.slice(0,20));live=null;store.set("live",null);clearInterval(liveTimer);liveTimer=null;releaseWake();go("history");}
 // The backup garage is checked again when time runs out: hours are checked for the moment you'd actually drive in.
-function liveGarageClosed(){if(!live||live.fb!=="garage"||!live.g)return null;const e=Date.now()+(live.g.drive||0)*60000;const a=garageAccess(live.g,e,e+(live.g.occ||120)*60000);return a.state==="closed"?a:null;}
+function liveGarageAcc(){if(!live||live.fb!=="garage"||!live.g)return null;const e=Date.now()+(live.g.drive||0)*60000;return garageAccess(live.g,e,e+(live.g.occ||120)*60000);}
+function liveGarageClosed(){const a=liveGarageAcc();return a&&a.state==="closed"?a:null;}
 function tickLive(){clearInterval(liveTimer);const f=()=>{if(view!=="timer"||!live){clearInterval(liveTimer);return;}
   const s=elapsed(),be=Math.max(1,live.beMin),pct=Math.min(1,(s/60)/be),walk=live.fb==="pivot";$("#clock").textContent=fmtClock(s);
   const p=$("#prog");p.style.strokeDashoffset=String(289*(1-pct));p.classList.toggle("over",pct>=1);
   const left=be-s/60, badge=$("#liveBadge");
   if(left>0){$("#liveMsg").textContent=`Keep looking. ${Math.ceil(left)} min left.${live.by?` Be there by ${clockText(live.by)}.`:""}`;}
-  else{const gc=liveGarageClosed();
-    $("#liveMsg").innerHTML=`<b>Time's up.</b> ${walk?"Park farther out.":live.fb==="none"?"Finding a spot now would make you late.":gc?`The garage at ${esc(live.g.addr)} is closed to the public now (${esc(gc.why)}): don't drive there. Plan again for another option.`:"Head to the garage."}`;badge.textContent="Time's up";badge.className="badge bad";
+  else{const ga=liveGarageAcc(),gc=ga&&ga.state==="closed"?ga:null,gu=ga&&ga.state==="unverified";
+    $("#liveMsg").innerHTML=`<b>Time's up. Stop searching.</b> ${walk?"Park farther out.":live.fb==="none"?"Finding a spot now would make you late.":gc?`The garage at ${esc(live.g.addr)} is closed to the public now (${esc(gc.why)}): don't drive there. Plan again for another option.`:gu?`Confirm the garage at ${esc(live.g.addr)} is open to the public and has space before you switch to it: its hours aren't verified.`:"Head to the garage."}`;badge.textContent="Time's up";badge.className="badge bad";
     if(gc){const b=$("#pivotBtn");if(b&&b.tagName==="A"){b.removeAttribute("href");b.removeAttribute("target");b.textContent="Plan again";b.onclick=e=>{e.preventDefault();live=null;store.set("live",null);go("answer");};}}
     if(!alerted){alerted=true;try{navigator.vibrate&&navigator.vibrate([200,100,200,100,400]);}catch(e){}
-      try{if(document.hidden&&"Notification" in window&&Notification.permission==="granted")new Notification("Time's up",{body:`Stop looking in ${A(live.area).name}. ${walk?"Park farther out and walk in.":live.fb==="none"?"You'd be late now.":gc?"The backup garage is closed now: plan again.":"Head to the garage."}`,silent:true});}catch(e){}}}};
+      try{if(document.hidden&&"Notification" in window&&Notification.permission==="granted")new Notification("Time's up",{body:`Stop looking in ${A(live.area).name}. ${walk?"Park farther out and walk in.":live.fb==="none"?"You'd be late now.":gc?"The backup garage is closed now: plan again.":gu?"Confirm the garage is open before you switch.":"Head to the garage."}`,silent:true});}catch(e){}}}};
   f();liveTimer=setInterval(f,1000);}
 
 const SUN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
